@@ -1,0 +1,15 @@
+[Unit]
+Description=Website chatbot proxy
+After=network-online.target langflow.service
+Wants=network-online.target
+
+[Service]
+User=YOUR_USER
+WorkingDirectory=/home/YOUR_USER/wordpress-rag-chatbot/proxy
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/YOUR_USER/wordpress-rag-chatbot/proxy/.venv/bin/uvicorn app:app --host 127.0.0.1 --port 8000
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

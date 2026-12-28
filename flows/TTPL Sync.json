@@ -1,0 +1,787 @@
+{
+  "data": {
+    "edges": [
+      {
+        "animated": false,
+        "className": "",
+        "data": {
+          "sourceHandle": {
+            "dataType": "WordPressFetcher",
+            "id": "WordPressFetcher-72uwX",
+            "name": "documents",
+            "output_types": [
+              "Table"
+            ]
+          },
+          "targetHandle": {
+            "fieldName": "documents",
+            "id": "TTPLVectorSync-lZuus",
+            "inputTypes": [
+              "DataFrame",
+              "Table"
+            ],
+            "type": "other"
+          }
+        },
+        "id": "reactflow__edge-WordPressFetcher-72uwX{œdataTypeœ:œWordPressFetcherœ,œidœ:œWordPressFetcher-72uwXœ,œnameœ:œdocumentsœ,œoutput_typesœ:[œTableœ]}-TTPLVectorSync-lZuus{œfieldNameœ:œdocumentsœ,œidœ:œTTPLVectorSync-lZuusœ,œinputTypesœ:[œDataFrameœ,œTableœ],œtypeœ:œotherœ}",
+        "selected": false,
+        "source": "WordPressFetcher-72uwX",
+        "sourceHandle": "{œdataTypeœ:œWordPressFetcherœ,œidœ:œWordPressFetcher-72uwXœ,œnameœ:œdocumentsœ,œoutput_typesœ:[œTableœ]}",
+        "target": "TTPLVectorSync-lZuus",
+        "targetHandle": "{œfieldNameœ:œdocumentsœ,œidœ:œTTPLVectorSync-lZuusœ,œinputTypesœ:[œDataFrameœ,œTableœ],œtypeœ:œotherœ}"
+      },
+      {
+        "animated": false,
+        "className": "",
+        "data": {
+          "sourceHandle": {
+            "dataType": "ext:ollama:OllamaEmbeddingsComponent@official",
+            "id": "ext:ollama:OllamaEmbeddingsComponent@official-CjP0z",
+            "name": "embeddings",
+            "output_types": [
+              "Embeddings"
+            ]
+          },
+          "targetHandle": {
+            "fieldName": "embedding",
+            "id": "TTPLVectorSync-lZuus",
+            "inputTypes": [
+              "Embeddings"
+            ],
+            "type": "other"
+          }
+        },
+        "id": "reactflow__edge-ext:ollama:OllamaEmbeddingsComponent@official-CjP0z{œdataTypeœ:œext:ollama:OllamaEmbeddingsComponent@officialœ,œidœ:œext:ollama:OllamaEmbeddingsComponent@official-CjP0zœ,œnameœ:œembeddingsœ,œoutput_typesœ:[œEmbeddingsœ]}-TTPLVectorSync-lZuus{œfieldNameœ:œembeddingœ,œidœ:œTTPLVectorSync-lZuusœ,œinputTypesœ:[œEmbeddingsœ],œtypeœ:œotherœ}",
+        "selected": false,
+        "source": "ext:ollama:OllamaEmbeddingsComponent@official-CjP0z",
+        "sourceHandle": "{œdataTypeœ:œext:ollama:OllamaEmbeddingsComponent@officialœ,œidœ:œext:ollama:OllamaEmbeddingsComponent@official-CjP0zœ,œnameœ:œembeddingsœ,œoutput_typesœ:[œEmbeddingsœ]}",
+        "target": "TTPLVectorSync-lZuus",
+        "targetHandle": "{œfieldNameœ:œembeddingœ,œidœ:œTTPLVectorSync-lZuusœ,œinputTypesœ:[œEmbeddingsœ],œtypeœ:œotherœ}"
+      }
+    ],
+    "nodes": [
+      {
+        "data": {
+          "id": "WordPressFetcher-72uwX",
+          "node": {
+            "base_classes": [
+              "Table"
+            ],
+            "beta": false,
+            "conditional_paths": [],
+            "custom_fields": {},
+            "description": "Fetches published posts and pages from a WordPress site as clean text with metadata.",
+            "display_name": "WordPress Fetcher",
+            "documentation": "",
+            "edited": true,
+            "field_order": [
+              "site_url",
+              "content_types",
+              "exclude_patterns",
+              "supplement",
+              "min_chars",
+              "timeout"
+            ],
+            "frozen": false,
+            "icon": "globe",
+            "legacy": false,
+            "lf_version": "1.13.3",
+            "metadata": {
+              "code_hash": "b384e791306f",
+              "component_class_name": "WordPressFetcher",
+              "dependencies": {
+                "dependencies": [
+                  {
+                    "name": "lfx",
+                    "version": "1.13.3"
+                  }
+                ],
+                "total_dependencies": 1
+              },
+              "module": "custom_components.wordpress_fetcher"
+            },
+            "minimized": false,
+            "output_types": [],
+            "outputs": [
+              {
+                "allows_loop": false,
+                "cache": true,
+                "display_name": "Documents",
+                "group_outputs": false,
+                "hidden": null,
+                "loop_types": null,
+                "method": "build_documents",
+                "name": "documents",
+                "options": null,
+                "required_inputs": null,
+                "selected": "Table",
+                "tool_mode": true,
+                "types": [
+                  "Table"
+                ],
+                "value": "__UNDEFINED__"
+              }
+            ],
+            "pinned": false,
+            "template": {
+              "_type": "Component",
+              "code": {
+                "advanced": true,
+                "api_editable": false,
+                "dynamic": true,
+                "fileTypes": [],
+                "file_path": "",
+                "info": "",
+                "list": false,
+                "load_from_db": false,
+                "multiline": true,
+                "name": "code",
+                "password": false,
+                "placeholder": "",
+                "required": true,
+                "show": true,
+                "title_case": false,
+                "type": "code",
+                "value": "import html\nimport json\nimport re\nimport urllib.error\nimport urllib.request\nfrom html.parser import HTMLParser\n\nfrom lfx.custom.custom_component.component import Component\nfrom lfx.io import IntInput, MessageTextInput, MultilineInput, Output\nfrom lfx.schema.dataframe import DataFrame\n\n\nclass WordPressFetcher(Component):\n    display_name = \"WordPress Fetcher\"\n    description = \"Fetches published posts and pages from a WordPress site as clean text with metadata.\"\n    icon = \"globe\"\n    name = \"WordPressFetcher\"\n\n    inputs = [\n        MessageTextInput(\n            name=\"site_url\",\n            display_name=\"Site URL\",\n            value=\"https://thimphutechpark.bt\",\n        ),\n        MessageTextInput(\n            name=\"content_types\",\n            display_name=\"Content Types\",\n            value=\"posts,pages\",\n            info=\"Comma-separated REST bases to fetch, e.g. posts,pages\",\n        ),\n        MessageTextInput(\n            name=\"exclude_patterns\",\n            display_name=\"Exclude Patterns\",\n            value=\"/sitemap/, /tender-2/, /career-2/, /general/, /press-release/, /sap-implemenation/, shortlisted, selected candidates, /employee-form/, /erecruitment/\",\n            info=\"Comma-separated text; items whose title or URL contains any of these (case-insensitive) are skipped.\",\n        ),\n        MultilineInput(\n            name=\"supplement\",\n            display_name=\"Supplement Documents\",\n            value=\"\",\n            info=(\n                \"Hand-written documents for content the API can't read (e.g. image-only pages). \"\n                \"Separate documents with a line containing only ---. Each starts with \"\n                \"'Title: ...' and 'URL: ...' lines.\"\n            ),\n        ),\n        IntInput(\n            name=\"min_chars\",\n            display_name=\"Minimum Text Length\",\n            value=80,\n            info=\"Items whose cleaned text is shorter than this are skipped (e.g. empty pages).\",\n            advanced=True,\n        ),\n        IntInput(name=\"timeout\", display_name=\"Timeout (seconds)\", value=30, advanced=True),\n    ]\n\n    outputs = [\n        Output(display_name=\"Documents\", name=\"documents\", method=\"build_documents\"),\n    ]\n\n    class _TextExtractor(HTMLParser):\n        \"\"\"Turns WordPress/Elementor HTML into readable text, keeping link URLs.\"\"\"\n\n        SKIP = {\"script\", \"style\", \"noscript\", \"svg\", \"iframe\", \"image_lists\", \"sr7-module\"}\n        BLOCK = {\n            \"p\", \"div\", \"br\", \"ul\", \"ol\", \"li\", \"table\", \"tr\", \"section\", \"article\",\n            \"h1\", \"h2\", \"h3\", \"h4\", \"h5\", \"h6\", \"sr7-slide\", \"sr7-txt\",\n        }\n\n        def __init__(self):\n            super().__init__(convert_charrefs=True)\n            self.parts = []\n            self.skip_depth = 0\n            self.cell_depth = 0\n            self.href_stack = []\n            self.images = []\n\n        def _block_break(self):\n            # Inside a table cell, keep text on one line so each table row stays readable.\n            self.parts.append(\" \" if self.cell_depth else \"\\n\")\n\n        def handle_starttag(self, tag, attrs):\n            if tag in self.SKIP:\n                self.skip_depth += 1\n                return\n            if self.skip_depth:\n                return\n            if tag in self.BLOCK:\n                self._block_break()\n            if tag == \"li\":\n                self.parts.append(\"- \")\n            elif tag in (\"td\", \"th\"):\n                self.cell_depth += 1\n                self.parts.append(\" | \")\n            elif tag == \"a\":\n                self.href_stack.append((dict(attrs).get(\"href\") or \"\", len(self.parts)))\n            elif tag == \"img\":\n                src = dict(attrs).get(\"src\") or \"\"\n                if src and src not in self.images:\n                    self.images.append(src)\n\n        def handle_endtag(self, tag):\n            if tag in self.SKIP:\n                self.skip_depth = max(0, self.skip_depth - 1)\n                return\n            if self.skip_depth:\n                return\n            if tag in (\"td\", \"th\"):\n                self.cell_depth = max(0, self.cell_depth - 1)\n            elif tag == \"a\" and self.href_stack:\n                href, start = self.href_stack.pop()\n                target = href.replace(\"mailto:\", \"\")\n                anchor_text = \"\".join(self.parts[start:]).strip().rstrip(\"/\")\n                is_image = target.lower().split(\"?\")[0].endswith((\".webp\", \".png\", \".jpg\", \".jpeg\", \".gif\", \".svg\"))\n                if (\n                    href\n                    and not is_image\n                    and not href.startswith((\"#\", \"javascript:\"))\n                    and anchor_text != target.rstrip(\"/\")\n                ):\n                    self.parts.append(f\" ({target})\")\n            if tag in self.BLOCK:\n                self._block_break()\n\n        def handle_data(self, data):\n            if not self.skip_depth:\n                self.parts.append(data)\n\n    @classmethod\n    def extract(cls, raw_html: str):\n        \"\"\"Returns (clean_text, image_urls) for a piece of WordPress HTML.\"\"\"\n        parser = cls._TextExtractor()\n        parser.feed(raw_html or \"\")\n        parser.close()\n        text = \"\".join(parser.parts).replace(\"\\xa0\", \" \")\n        lines = (\" \".join(line.split()) for line in text.splitlines())\n        return \"\\n\".join(line for line in lines if line), parser.images\n\n    @classmethod\n    def html_to_text(cls, raw_html: str) -> str:\n        return cls.extract(raw_html)[0]\n\n\n    class _PeopleParser(HTMLParser):\n        \"\"\"Reads Elementor team-member widgets (<h4> = name, <span> = role) and h2/h3 section headings.\"\"\"\n\n        def __init__(self):\n            super().__init__(convert_charrefs=True)\n            self.people, self.events = [], []\n            self.mode, self.buf, self.info_depth, self.cur = None, [], 0, None\n\n        def handle_starttag(self, tag, attrs):\n            cls = dict(attrs).get(\"class\") or \"\"\n            if tag in (\"h2\", \"h3\") and \"elementor-heading-title\" in cls:\n                self.mode, self.buf = tag, []\n            elif tag == \"div\" and \"team-info\" in cls.split():\n                self.info_depth, self.cur = 1, {\"name\": \"\", \"role\": \"\"}\n            elif self.info_depth:\n                if tag == \"div\":\n                    self.info_depth += 1\n                if tag in (\"h4\", \"span\"):\n                    self.mode, self.buf = tag, []\n\n        def handle_endtag(self, tag):\n            text = \" \".join(\"\".join(self.buf).split())\n            if self.mode in (\"h2\", \"h3\") and tag == self.mode:\n                self.events.append((\"heading\", tag, text))\n                self.mode = None\n            elif self.info_depth:\n                if self.mode == tag == \"h4\":\n                    self.cur[\"name\"] = text\n                    self.mode = None\n                elif self.mode == tag == \"span\":\n                    self.cur[\"role\"] = text\n                    self.mode = None\n                elif tag == \"div\":\n                    self.info_depth -= 1\n                    if self.info_depth == 0:\n                        self.events.append((\"person\", \"\", self.cur))\n                        self.people.append(self.cur)\n                        self.cur = None\n\n        def handle_data(self, data):\n            if self.mode:\n                self.buf.append(data)\n\n    ROLE_ABBREVIATIONS = {\n        \"chief executive officer\": \"Chief Executive Officer (CEO)\",\n        \"chief operating officer\": \"Chief Operating Officer (COO)\",\n        \"chief product officer\": \"Chief Product Officer (CPO)\",\n        \"chief technology officer\": \"Chief Technology Officer (CTO)\",\n        \"chief financial officer\": \"Chief Financial Officer (CFO)\",\n        \"human resource manager\": \"Human Resource Manager (HR Manager)\",\n    }\n    NO_NAME = \"(name not listed on the website)\"\n\n    @classmethod\n    def people_directory(cls, raw_html: str, page_title: str):\n        \"\"\"Turns a team-member page into one self-contained line per person, plus counts. None if not a directory.\"\"\"\n        parser = cls._PeopleParser()\n        parser.feed(raw_html or \"\")\n        parser.close()\n        if len(parser.people) < 3:\n            return None\n        title, dept, unit = page_title, None, None\n        records, seen, duplicates = [], set(), 0\n        for kind, tag, value in parser.events:\n            if kind == \"heading\":\n                if tag == \"h2\":\n                    title = value or title\n                elif \"unit\" in value.lower():\n                    unit = value\n                else:\n                    dept, unit = value, None\n                continue\n            role = value[\"role\"]\n            role = cls.ROLE_ABBREVIATIONS.get(role.lower(), role)\n            name = value[\"name\"] or cls.NO_NAME\n            key = (name.lower(), role.lower(), dept, unit)\n            if key in seen:\n                duplicates += 1\n                continue\n            seen.add(key)\n            records.append({\"name\": name, \"role\": role, \"dept\": dept, \"unit\": unit})\n\n        named = [r for r in records if r[\"name\"] != cls.NO_NAME]\n        unnamed = [r for r in records if r[\"name\"] == cls.NO_NAME]\n        # Positions without a name are kept out of the people lists and listed once at the end,\n        # so \"(name not listed)\" never sits right next to a real person (e.g. COO next to CEO).\n        groups = {}\n        for r in named:\n            label = r[\"unit\"] or r[\"dept\"] or title\n            if r[\"unit\"] and r[\"dept\"]:\n                label = f\"{r['unit']} (part of {r['dept']})\"\n            groups.setdefault(label, []).append(r)\n\n        # Same name listed more than once (e.g. two people called Jane Doe): mark every entry,\n        # so whichever chunk the search returns, the model sees that there is more than one.\n        by_name = {}\n        for r in named:\n            by_name.setdefault(r[\"name\"].lower(), []).append(r)\n\n        def where(r):\n            return \", \".join(x for x in (r[\"role\"], r[\"unit\"] or r[\"dept\"]) if x)\n\n        def same_name_note(r):\n            others = [o for o in by_name.get(r[\"name\"].lower(), []) if o is not r]\n            if not others:\n                return \"\"\n            return (f\" (note: {len(others) + 1} different entries share the name {r['name']}; \"\n                    f\"the other: \" + \"; \".join(where(o) for o in others) + \")\")\n\n        lines = [\n            f\"Directory: {title}\",\n            f\"People listed on this page: {len(named)}\"\n            + (f\" (plus {len(records) - len(named)} position(s) with no name listed)\" if len(records) > len(named) else \"\"),\n            \"\",\n            \"By group:\",\n        ]\n        for label, members in groups.items():\n            people = \", \".join(\n                f\"{m['name']} ({m['role']}\" + (\"; same name as another entry\" if same_name_note(m) else \"\") + \")\"\n                for m in members\n            )\n            lines.append(f\"- {label}: {len(members)} people: {people}\")\n        lines += [\"\", \"One line per person (name | role | unit | department):\"]\n        for r in named:\n            parts = [r[\"name\"], r[\"role\"]] + [x for x in (r[\"unit\"], r[\"dept\"] or title) if x]\n            lines.append(\"- \" + \" | \".join(parts) + same_name_note(r))\n        if unnamed:\n            lines += [\"\", \"Positions listed on this page without a person's name: \"\n                      + \", \".join(r[\"role\"] for r in unnamed) + \".\"]\n        same_names = [v[0][\"name\"] for v in by_name.values() if len(v) > 1]\n        stats = {\"title\": title, \"records\": records, \"groups\": {k: len(v) for k, v in groups.items()},\n                 \"duplicates\": duplicates, \"same_names\": same_names}\n        return \"\\n\".join(lines), stats\n\n    @classmethod\n    def directory_summary(cls, directories: list, site: str):\n        \"\"\"One document with totals and key roles across all directory pages, computed in code.\"\"\"\n        lines = [\n            \"Summary of the people directories on the website (counts computed from the pages).\",\n            \"Each person below has the website page where they are listed. Link to that page, not to this summary.\",\n            \"\",\n        ]\n        employees, leaders = set(), {}\n        # Board pages last: someone on both the Management and the Board page is linked to Management first.\n        ordered = sorted(directories, key=lambda d: \"board\" in d[1][\"title\"].lower())\n        for url, st in ordered:\n            named = [r for r in st[\"records\"] if r[\"name\"] != cls.NO_NAME]\n            lines.append(f\"{st['title']} page: {url} ({len(named)} people listed)\")\n            for label, n in st[\"groups\"].items():\n                lines.append(f\"  - {label}: {n}\")\n            is_board = \"board\" in st[\"title\"].lower()\n            for r in st[\"records\"]:\n                if r[\"name\"] != cls.NO_NAME and not is_board:\n                    employees.add((r[\"name\"].lower(), r[\"role\"].lower()))\n                if re.search(r\"\\b(chief|chairman|company secretary|head|lead|manager)\\b\", r[\"role\"], re.IGNORECASE):\n                    entry = leaders.setdefault((r[\"role\"].lower(), r[\"name\"].lower()),\n                                               {\"role\": r[\"role\"], \"name\": r[\"name\"], \"pages\": []})\n                    if (st[\"title\"], url) not in entry[\"pages\"]:\n                        entry[\"pages\"].append((st[\"title\"], url))\n            lines.append(\"\")\n        lines.append(\n            f\"Total employees listed on the website (Staff + Management pages, each person counted once): {len(employees)}.\"\n        )\n        lines.append(\"Board directors are not counted as employees.\")\n        # Plain sentences (\"X is the CEO\") are easier for a small model than \"role: name | page\" rows.\n        lines += [\"\", \"Key roles (who holds each role, and the page where they are listed):\"]\n        vacant = []\n        for e in leaders.values():\n            (first_title, first_url), also = e[\"pages\"][0], e[\"pages\"][1:]\n            if e[\"name\"] == cls.NO_NAME:\n                vacant.append(f\"{e['role']} ({first_title} page: {first_url})\")\n                continue\n            line = f\"- {e['name']} is the {e['role']}. Listed on the {first_title} page: {first_url}\"\n            if also:\n                line += \" (also on the \" + \", \".join(f\"{t} page: {u}\" for t, u in also) + \")\"\n            lines.append(line)\n        if vacant:\n            lines += [\"\", \"Roles shown on the website without a person's name: \" + \"; \".join(vacant) + \".\"]\n        text = \"\\n\".join(lines)\n        url = f\"{site}/\"\n        return {\n            \"text\": f\"Title: People Directory Summary\\nURL: {url}\\n\\n{text}\",\n            \"title\": \"People Directory Summary\",\n            \"url\": url,\n            \"doc_id\": \"directory-summary\",\n            \"content_type\": \"directory\",\n            \"modified_gmt\": \"\",\n            \"published\": \"\",\n        }\n\n    @staticmethod\n    def _parse_supplement(raw: str) -> list:\n        docs = []\n        blocks, current = [], []\n        for line in raw.splitlines():\n            if line.strip() == \"---\":\n                blocks.append(current)\n                current = []\n            else:\n                current.append(line)\n        blocks.append(current)\n        for i, block in enumerate(blocks):\n            text = \"\\n\".join(block).strip()\n            if not text:\n                continue\n            title, url = f\"Supplement {i + 1}\", \"\"\n            for line in text.splitlines()[:3]:\n                if line.lower().startswith(\"title:\"):\n                    title = line.split(\":\", 1)[1].strip()\n                elif line.lower().startswith(\"url:\"):\n                    url = line.split(\":\", 1)[1].strip()\n            slug = \"\".join(ch if ch.isalnum() else \"-\" for ch in title.lower()).strip(\"-\")\n            docs.append(\n                {\n                    \"text\": text,\n                    \"title\": title,\n                    \"url\": url,\n                    \"doc_id\": f\"manual-{slug}\",\n                    \"content_type\": \"manual\",\n                    \"modified_gmt\": \"\",\n                    \"published\": \"\",\n                }\n            )\n        return docs\n\n    def _get_json(self, url: str):\n        request = urllib.request.Request(\n            url,\n            headers={\"User-Agent\": \"Website-Chatbot-Sync/1.0\", \"Accept\": \"application/json\"},\n        )\n        try:\n            with urllib.request.urlopen(request, timeout=self.timeout) as response:\n                total_pages = int(response.headers.get(\"X-WP-TotalPages\") or 1)\n                return json.loads(response.read().decode(\"utf-8\")), total_pages\n        except urllib.error.HTTPError as err:\n            raise ValueError(f\"WordPress API returned HTTP {err.code} for {url}\") from err\n        except urllib.error.URLError as err:\n            raise ValueError(f\"Could not reach {url}: {err.reason}\") from err\n\n    def build_documents(self) -> DataFrame:\n        site = self.site_url.strip().rstrip(\"/\")\n        content_types = [c.strip() for c in self.content_types.split(\",\") if c.strip()]\n        fields = \"id,title,content,link,date,modified,modified_gmt\"\n\n        patterns = [p.strip().lower() for p in (self.exclude_patterns or \"\").split(\",\") if p.strip()]\n        rows, empty, image_only, excluded, directories = [], [], [], [], []\n        for content_type in content_types:\n            page, total_pages = 1, 1\n            while page <= total_pages:\n                url = f\"{site}/wp-json/wp/v2/{content_type}?per_page=100&page={page}&_fields={fields}\"\n                items, total_pages = self._get_json(url)\n                for item in items:\n                    title = html.unescape(item.get(\"title\", {}).get(\"rendered\", \"\")).strip()\n                    link = item.get(\"link\", \"\")\n                    haystack = f\"{title} {link}\".lower()\n                    if any(p in haystack for p in patterns):\n                        excluded.append(title)\n                        continue\n                    raw_html = item.get(\"content\", {}).get(\"rendered\", \"\")\n                    directory = self.people_directory(raw_html, title)\n                    if directory:\n                        body, stats = directory\n                        images = []\n                        directories.append((item.get(\"link\", \"\"), stats))\n                    else:\n                        body, images = self.extract(raw_html)\n                    if len(body) < self.min_chars:\n                        if images:\n                            image_only.append(f\"{title} | {link}\\n    images: \" + \", \".join(images))\n                        else:\n                            empty.append(f\"{title} | {link}\")\n                        continue\n                    published = (item.get(\"date\") or \"\")[:10]\n                    updated = (item.get(\"modified\") or \"\")[:10]\n                    rows.append(\n                        {\n                            \"text\": (\n                                f\"Title: {title}\\nURL: {link}\\n\"\n                                f\"Published: {published}\\nLast updated: {updated}\\n\\n{body}\"\n                            ),\n                            \"title\": title,\n                            \"url\": link,\n                            \"doc_id\": f\"{content_type}-{item['id']}\",\n                            \"content_type\": content_type,\n                            \"modified_gmt\": item.get(\"modified_gmt\", \"\"),\n                            \"published\": published,\n                        }\n                    )\n                page += 1\n\n        manual = self._parse_supplement(self.supplement or \"\")\n        rows.extend(manual)\n        if directories:\n            rows.append(self.directory_summary(directories, site))\n\n        summary = (\n            f\"{len(rows)} documents kept ({len(manual)} from supplement) | {len(excluded)} excluded by pattern | \"\n            f\"{len(image_only)} image-only | {len(empty)} empty | {len(directories)} people directories\"\n        )\n        report = \"\\n\".join(\n            [summary, \"\", \"IMAGE-ONLY pages (content is a picture, text not readable):\"]\n            + [f\"- {x}\" for x in image_only]\n            + [\"\", \"EMPTY pages (no text, no images):\"]\n            + [f\"- {x}\" for x in empty]\n            + [\"\", \"PEOPLE DIRECTORIES (parsed from team-member blocks):\"]\n            + [\n                f\"- {st['title']}: {len(st['records'])} entries\"\n                + (f\", {st['duplicates']} exact duplicate(s) skipped\" if st[\"duplicates\"] else \"\")\n                + (f\", same name listed more than once: {', '.join(st['same_names'])}\" if st[\"same_names\"] else \"\")\n                for _, st in directories\n            ]\n        )\n        self.log(report)\n        self.status = summary\n        return DataFrame(rows)\n"
+              },
+              "content_types": {
+                "_input_type": "MessageTextInput",
+                "advanced": false,
+                "api_editable": false,
+                "display_name": "Content Types",
+                "dynamic": false,
+                "info": "Comma-separated REST bases to fetch, e.g. posts,pages",
+                "input_types": [
+                  "Message"
+                ],
+                "list": false,
+                "list_add_label": "Add More",
+                "load_from_db": false,
+                "name": "content_types",
+                "override_skip": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "trace_as_input": true,
+                "trace_as_metadata": true,
+                "track_in_telemetry": false,
+                "type": "str",
+                "value": "posts,pages"
+              },
+              "exclude_patterns": {
+                "_input_type": "MessageTextInput",
+                "advanced": false,
+                "api_editable": false,
+                "display_name": "Exclude Patterns",
+                "dynamic": false,
+                "info": "Comma-separated text; items whose title or URL contains any of these (case-insensitive) are skipped.",
+                "input_types": [
+                  "Message"
+                ],
+                "list": false,
+                "list_add_label": "Add More",
+                "load_from_db": false,
+                "name": "exclude_patterns",
+                "override_skip": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "trace_as_input": true,
+                "trace_as_metadata": true,
+                "track_in_telemetry": false,
+                "type": "str",
+                "value": "/sitemap/, /tender-2/, /career-2/, /general/, /press-release/, /sap-implemenation/, shortlisted, selected candidates, /employee-form/, /erecruitment/"
+              },
+              "min_chars": {
+                "_input_type": "IntInput",
+                "advanced": true,
+                "api_editable": false,
+                "display_name": "Minimum Text Length",
+                "dynamic": false,
+                "info": "Items whose cleaned text is shorter than this are skipped (e.g. empty pages).",
+                "list": false,
+                "list_add_label": "Add More",
+                "name": "min_chars",
+                "override_skip": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "trace_as_metadata": true,
+                "track_in_telemetry": true,
+                "type": "int",
+                "value": 80
+              },
+              "site_url": {
+                "_input_type": "MessageTextInput",
+                "advanced": false,
+                "api_editable": false,
+                "display_name": "Site URL",
+                "dynamic": false,
+                "info": "",
+                "input_types": [
+                  "Message"
+                ],
+                "list": false,
+                "list_add_label": "Add More",
+                "load_from_db": false,
+                "name": "site_url",
+                "override_skip": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "trace_as_input": true,
+                "trace_as_metadata": true,
+                "track_in_telemetry": false,
+                "type": "str",
+                "value": "https://thimphutechpark.bt"
+              },
+              "supplement": {
+                "_input_type": "MultilineInput",
+                "advanced": false,
+                "ai_enabled": false,
+                "api_editable": false,
+                "copy_field": false,
+                "display_name": "Supplement Documents",
+                "dynamic": false,
+                "info": "Hand-written documents for content the API can't read (e.g. image-only pages). Separate documents with a line containing only ---. Each starts with 'Title: ...' and 'URL: ...' lines.",
+                "input_types": [
+                  "Message"
+                ],
+                "list": false,
+                "list_add_label": "Add More",
+                "load_from_db": false,
+                "multiline": true,
+                "name": "supplement",
+                "override_skip": false,
+                "password": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "trace_as_input": true,
+                "trace_as_metadata": true,
+                "track_in_telemetry": false,
+                "type": "str",
+                "value": "Title: Electronic Patient Information System (ePIS)\nURL: https://thimphutechpark.bt/index.php/epis-2/\n\nOverview\nOur Electronic Patient Information System (ePIS) / Electronic Medical Records (EMR) System is a cutting-edge solution designed to revolutionize healthcare management in Bhutan and beyond. Offering a robust set of functional features, a secure technical foundation, and broad use cases, our system ensures efficient hospital management, seamless patient care, and integration of crucial medical devices.\n\nFunctional Features\na. Robust Electronic Patient Records\n- Capture, store, and manage comprehensive patient information securely.\n- Ensure accessibility to authorized healthcare providers for improved patient care.\nb. Complete Hospital Management System\n- Streamline administrative tasks, such as scheduling, billing, and inventory management.\n- Enhance overall hospital efficiency through centralized control and monitoring.\nc. Integration of Lab and Radio Devices\n- Seamlessly connect and integrate laboratory and radiology devices for efficient diagnostics.\n- Facilitate quicker decision-making and improved patient outcomes through integrated data.\n- Implement industry standards, such as HL7 for lab data, ASTM for lab processes, and DICOM for radiology, ensuring seamless data exchange and interoperability.\n\nTechnical Foundation\na. Based on Open-Source Frameworks and Software\n- Leverage the power and flexibility of open-source technologies for cost-effectiveness.\n- Ensure transparency, community support, and adaptability to evolving healthcare standards.\nb. Microservices Architecture\n- Enable scalability and flexibility through a modular and distributed architecture.\n- Ensure easy maintenance, updates, and customization to meet specific hospital requirements.\n\nUse Case\na. Used Across All Hospitals in Bhutan\n- Tailored to meet the unique healthcare needs of Bhutanese hospitals.\n- Promote interoperability, data exchange, and standardized healthcare practices nationwide.\n\nKey Benefits\n- Improved Patient Care: Enhance the quality and continuity of care through comprehensive patient records.\n- Efficient Hospital Operations: Streamline administrative processes, reducing workload and improving resource utilization.\n- Interconnected Healthcare Ecosystem: Facilitate collaboration among healthcare providers, laboratories, and radiology departments.\n\nConclusion\nOur EMR System represents a holistic solution designed to elevate healthcare standards across all hospitals in Bhutan. By combining robust functionality, open-source technology, and a nation-wide use case, we aim to create a seamless and efficient healthcare management ecosystem that prioritizes patient well-being and operational excellence.\n\nFor enquiries: enquiries@thimphutechpark.bt | https://thimphutechpark.bt\n---\nTitle: TTPL Products and Key Links\nURL: https://thimphutechpark.bt/\n\nThimphu TechPark Limited (TTPL) products and services, with links:\n- TTPL main website: https://thimphutechpark.bt/\n- ERP Solutions (SAP and IntegraSuite ERP): https://thimphutechpark.bt/index.php/erp-solutions/\n- ePIS (Electronic Patient Information System): https://thimphutechpark.bt/index.php/epis-2/\n- TheGateway (e-recruitment platform serving multiple agencies; used to apply for TTPL vacancies): https://thegateway.bt/\n- AI CustCare (AI-powered customer support system): https://thimphutechpark.bt/index.php/aicustcare/\n- Tender.bt (e-procurement system for tendering; bids for TTPL tenders are submitted here): https://tender.bt/\n- Custom Software Development: https://thimphutechpark.bt/index.php/custom-software-development/\n- Cyber Security Service: https://thimphutechpark.bt/index.php/cyber-security-service/\n- Microsoft Products: https://thimphutechpark.bt/index.php/microsoft-products/\n- TechPark Services (rent a space, data centre, training and consultancy): https://thimphutechpark.bt/index.php/techpark-services-2/\n- Bhutan Innovation and Technology Centre (BITC): https://thimphutechpark.bt/index.php/bhutan-innovation-and-technology-centre/\n\nContact TTPL:\n- Address: Wangchu Taba, Babesa, Thimphu, Bhutan\n- Email: enquiries@thimphutechpark.bt\n- Phone: +975-2-350986 (PBX)\n- Contact page: https://thimphutechpark.bt/index.php/contacts/\n\n---\nTitle: How to Apply for a Job at TTPL\nURL: https://thegateway.bt/\n \nHow to apply for a job at Thimphu TechPark Limited (TTPL):\n- All job applications to TTPL are made online through TheGateway: https://thegateway.bt/\n- TTPL announces its vacancies on the TTPL website (https://thimphutechpark.bt/) and on TheGateway.\n- To apply, find the TTPL vacancy on TheGateway and submit your application there, following the instructions and the last date given in the vacancy announcement.\n- TTPL no longer uses a separate downloadable job application form. Applications are accepted only through TheGateway.\n- For questions about a vacancy, contact enquiries@thimphutechpark.bt or +975-2-350986.\n\n---\nTitle: Where is Thimphu TechPark Located? (Address and Contact)\nURL: https://thimphutechpark.bt/index.php/contacts/\n\nWhere is Thimphu TechPark (TTPL) located?\nThimphu TechPark Limited is located at Wangchu Taba, Babesa, Thimphu, Bhutan.\n- Location and address: Wangchu Taba, Babesa, Thimphu, Bhutan\n- Email: enquiries@thimphutechpark.bt\n- Phone: +975-2-350986 (PBX)\n- Contact page: https://thimphutechpark.bt/index.php/contacts/"
+              },
+              "timeout": {
+                "_input_type": "IntInput",
+                "advanced": true,
+                "api_editable": false,
+                "display_name": "Timeout (seconds)",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "list_add_label": "Add More",
+                "name": "timeout",
+                "override_skip": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "trace_as_metadata": true,
+                "track_in_telemetry": true,
+                "type": "int",
+                "value": 30
+              }
+            },
+            "tool_mode": false
+          },
+          "showNode": true,
+          "type": "WordPressFetcher"
+        },
+        "dragging": false,
+        "id": "WordPressFetcher-72uwX",
+        "position": {
+          "x": -929.5865025800134,
+          "y": 154.61830851971732
+        },
+        "selected": false,
+        "type": "genericNode"
+      },
+      {
+        "data": {
+          "id": "ext:ollama:OllamaEmbeddingsComponent@official-CjP0z",
+          "node": {
+            "base_classes": [
+              "Embeddings"
+            ],
+            "beta": false,
+            "bundle": "ollama",
+            "conditional_paths": [],
+            "custom_fields": {},
+            "description": "Generate embeddings using Ollama models.",
+            "display_name": "Ollama Embeddings",
+            "documentation": "https://python.langchain.com/docs/integrations/text_embedding/ollama",
+            "edited": false,
+            "extension": "lfx-ollama",
+            "extension_version": "0.2.0",
+            "field_order": [
+              "model_name",
+              "base_url",
+              "api_key"
+            ],
+            "frozen": false,
+            "icon": "Ollama",
+            "last_updated": "2026-12-23T10:48:16.593Z",
+            "legacy": false,
+            "lf_version": "1.13.3",
+            "metadata": {
+              "code_hash": "8048460a6b7a",
+              "component_class_name": "OllamaEmbeddingsComponent",
+              "dependencies": {
+                "dependencies": [
+                  {
+                    "name": "httpx",
+                    "version": "0.28.1"
+                  },
+                  {
+                    "name": "langchain_ollama",
+                    "version": "0.3.10"
+                  },
+                  {
+                    "name": "lfx",
+                    "version": "1.13.3"
+                  }
+                ],
+                "total_dependencies": 3
+              },
+              "keywords": [
+                "model",
+                "llm",
+                "language model",
+                "large language model"
+              ],
+              "model_provider_display_name": "Ollama",
+              "model_provider_id": "ollama",
+              "model_provider_policy_mode": "standalone",
+              "module": "_lfx_ext.official.ollama.ollama_embeddings"
+            },
+            "minimized": false,
+            "name": "OllamaEmbeddings",
+            "namespaced_id": "ext:ollama:OllamaEmbeddingsComponent@official",
+            "output_types": [],
+            "outputs": [
+              {
+                "allows_loop": false,
+                "cache": true,
+                "display_name": "Embeddings",
+                "group_outputs": false,
+                "loop_types": null,
+                "method": "build_embeddings",
+                "name": "embeddings",
+                "options": null,
+                "required_inputs": null,
+                "selected": "Embeddings",
+                "tool_mode": true,
+                "types": [
+                  "Embeddings"
+                ],
+                "value": "__UNDEFINED__"
+              }
+            ],
+            "pinned": false,
+            "template": {
+              "_frontend_node_flow_id": {
+                "value": "afaae27f-bd8d-4a81-8c5e-dc87cc900cfe"
+              },
+              "_frontend_node_folder_id": {
+                "value": "a4898aa1-75b9-40cf-97aa-f3dc52c4376f"
+              },
+              "_type": "Component",
+              "api_key": {
+                "_input_type": "SecretStrInput",
+                "advanced": true,
+                "api_editable": false,
+                "display_name": "Ollama API Key",
+                "dynamic": false,
+                "info": "Your Ollama API key.",
+                "input_types": [],
+                "load_from_db": false,
+                "name": "api_key",
+                "override_skip": false,
+                "password": true,
+                "placeholder": "",
+                "real_time_refresh": true,
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "track_in_telemetry": false,
+                "type": "str",
+                "value": ""
+              },
+              "base_url": {
+                "_input_type": "StrInput",
+                "advanced": false,
+                "api_editable": false,
+                "display_name": "Ollama Base URL",
+                "dynamic": false,
+                "info": "Endpoint of the Ollama API. Defaults to http://localhost:11434.",
+                "list": false,
+                "list_add_label": "Add More",
+                "load_from_db": false,
+                "name": "base_url",
+                "override_skip": false,
+                "placeholder": "",
+                "real_time_refresh": true,
+                "required": true,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "trace_as_metadata": true,
+                "track_in_telemetry": false,
+                "type": "str",
+                "value": "http://localhost:11434"
+              },
+              "code": {
+                "advanced": true,
+                "api_editable": false,
+                "dynamic": true,
+                "fileTypes": [],
+                "file_path": "",
+                "info": "",
+                "list": false,
+                "load_from_db": false,
+                "multiline": true,
+                "name": "code",
+                "password": false,
+                "placeholder": "",
+                "required": true,
+                "show": true,
+                "title_case": false,
+                "type": "code",
+                "value": "\"\"\"Ollama embeddings component.\"\"\"\n\nimport asyncio\nfrom typing import Any\nfrom urllib.parse import urljoin\n\nimport httpx\nfrom langchain_ollama import OllamaEmbeddings\nfrom lfx.base.models.model import LCModelComponent\nfrom lfx.field_typing import Embeddings\nfrom lfx.io import DropdownInput, Output, SecretStrInput, StrInput\nfrom lfx.log.logger import logger\nfrom lfx.utils.ssrf_httpx import (\n    ssrf_protected_httpx_client_kwargs_for_url,\n    ssrf_safe_async_get,\n    ssrf_safe_async_post,\n)\nfrom lfx.utils.ssrf_protection import SSRFProtectionError\nfrom lfx.utils.util import transform_localhost_url\n\nHTTP_STATUS_OK = 200\n\n\nclass OllamaEmbeddingsComponent(LCModelComponent):\n    display_name: str = \"Ollama Embeddings\"\n    description: str = \"Generate embeddings using Ollama models.\"\n    documentation = \"https://python.langchain.com/docs/integrations/text_embedding/ollama\"\n    icon = \"Ollama\"\n    name = \"OllamaEmbeddings\"\n\n    # Define constants for JSON keys\n    JSON_MODELS_KEY = \"models\"\n    JSON_NAME_KEY = \"name\"\n    JSON_CAPABILITIES_KEY = \"capabilities\"\n    EMBEDDING_CAPABILITY = \"embedding\"\n\n    inputs = [\n        DropdownInput(\n            name=\"model_name\",\n            display_name=\"Ollama Model\",\n            value=\"\",\n            options=[],\n            real_time_refresh=True,\n            refresh_button=True,\n            combobox=True,\n            required=True,\n        ),\n        StrInput(\n            name=\"base_url\",\n            display_name=\"Ollama Base URL\",\n            info=\"Endpoint of the Ollama API. Defaults to http://localhost:11434.\",\n            value=\"http://localhost:11434\",\n            required=True,\n            real_time_refresh=True,\n        ),\n        SecretStrInput(\n            name=\"api_key\",\n            display_name=\"Ollama API Key\",\n            info=\"Your Ollama API key.\",\n            value=None,\n            required=False,\n            real_time_refresh=True,\n            advanced=True,\n        ),\n    ]\n\n    outputs = [\n        Output(display_name=\"Embeddings\", name=\"embeddings\", method=\"build_embeddings\"),\n    ]\n\n    @property\n    def headers(self) -> dict[str, str] | None:\n        \"\"\"Get the headers for the Ollama API.\"\"\"\n        if self.api_key and self.api_key.strip():\n            return {\"Authorization\": f\"Bearer {self.api_key}\"}\n        return None\n\n    def build_embeddings(self) -> Embeddings:\n        transformed_base_url = transform_localhost_url(self.base_url)\n\n        # Strip /v1 suffix if present\n        if transformed_base_url and transformed_base_url.rstrip(\"/\").endswith(\"/v1\"):\n            transformed_base_url = transformed_base_url.rstrip(\"/\").removesuffix(\"/v1\")\n            logger.warning(\n                \"Detected '/v1' suffix in base URL. The Ollama component uses the native Ollama API, \"\n                \"not the OpenAI-compatible API. The '/v1' suffix has been automatically removed. \"\n                \"If you want to use the OpenAI-compatible API, please use the OpenAI component instead. \"\n                \"Learn more at https://docs.ollama.com/openai#openai-compatibility\"\n            )\n\n        sync_client_kwargs, async_client_kwargs = ssrf_protected_httpx_client_kwargs_for_url(transformed_base_url)\n\n        llm_params = {\n            \"model\": self.model_name,\n            \"base_url\": transformed_base_url,\n        }\n\n        if sync_client_kwargs:\n            llm_params[\"sync_client_kwargs\"] = sync_client_kwargs\n        if async_client_kwargs:\n            llm_params[\"async_client_kwargs\"] = async_client_kwargs\n        if self.headers:\n            llm_params[\"client_kwargs\"] = {\"headers\": self.headers}\n\n        try:\n            output = OllamaEmbeddings(**llm_params)\n        except Exception as e:\n            msg = (\n                \"Unable to connect to the Ollama API. \"\n                \"Please verify the base URL, ensure the relevant Ollama model is pulled, and try again.\"\n            )\n            raise ValueError(msg) from e\n        return output\n\n    async def update_build_config(self, build_config: dict, field_value: Any, field_name: str | None = None):\n        if field_name in {\"base_url\", \"model_name\"} and not await self.is_valid_ollama_url(self.base_url):\n            msg = \"Ollama is not running on the provided base URL. Please start Ollama and try again.\"\n            raise ValueError(msg)\n        if field_name in {\"model_name\", \"base_url\"}:\n            # Use field_value if base_url is being updated, otherwise use self.base_url\n            base_url_to_check = field_value if field_name == \"base_url\" else self.base_url\n            # Fallback to self.base_url if field_value is None or empty\n            if not base_url_to_check and field_name == \"base_url\":\n                base_url_to_check = self.base_url\n            logger.warning(f\"Fetching Ollama models from updated URL: {base_url_to_check}\")\n\n            if base_url_to_check and await self.is_valid_ollama_url(base_url_to_check):\n                build_config[\"model_name\"][\"options\"] = await self.get_model(base_url_to_check)\n            else:\n                build_config[\"model_name\"][\"options\"] = []\n\n        return build_config\n\n    async def get_model(self, base_url_value: str) -> list[str]:\n        \"\"\"Get the model names from Ollama.\"\"\"\n        try:\n            # Strip /v1 suffix if present, as Ollama API endpoints are at root level\n            base_url = base_url_value.rstrip(\"/\").removesuffix(\"/v1\")\n            if not base_url.endswith(\"/\"):\n                base_url = base_url + \"/\"\n            base_url = transform_localhost_url(base_url)\n\n            # Ollama REST API to return models\n            tags_url = urljoin(base_url, \"api/tags\")\n\n            # Ollama REST API to return model capabilities\n            show_url = urljoin(base_url, \"api/show\")\n\n            headers = self.headers\n            # Fetch available models\n            tags_response = await ssrf_safe_async_get(tags_url, headers=headers)\n            tags_response.raise_for_status()\n            models = tags_response.json()\n            if asyncio.iscoroutine(models):\n                models = await models\n            await logger.adebug(f\"Available models: {models}\")\n\n            # Filter models that are embedding models\n            model_ids = []\n            for model in models[self.JSON_MODELS_KEY]:\n                model_name = model[self.JSON_NAME_KEY]\n                await logger.adebug(f\"Checking model: {model_name}\")\n\n                payload = {\"model\": model_name}\n                show_response = await ssrf_safe_async_post(show_url, json=payload, headers=headers)\n                try:\n                    show_response.raise_for_status()\n                except httpx.HTTPStatusError as exc:\n                    # A model listed by /api/tags can still be uninspectable -- a cloud\n                    # model the daemon is not signed in for answers 410. Skipping it keeps\n                    # the rest of the picker usable; aborting emptied it entirely.\n                    await logger.awarning(\n                        f\"Skipping Ollama model {model_name}: /api/show returned {exc.response.status_code}\"\n                    )\n                    continue\n                json_data = show_response.json()\n                if asyncio.iscoroutine(json_data):\n                    json_data = await json_data\n\n                capabilities = json_data.get(self.JSON_CAPABILITIES_KEY, [])\n                await logger.adebug(f\"Model: {model_name}, Capabilities: {capabilities}\")\n\n                if self.EMBEDDING_CAPABILITY in capabilities:\n                    model_ids.append(model_name)\n\n        except SSRFProtectionError as e:\n            msg = f\"SSRF Protection: {e}\"\n            raise ValueError(msg) from e\n        except (httpx.HTTPError, ValueError) as e:\n            # HTTPStatusError is NOT a RequestError, so a non-2xx used to escape this\n            # handler and leak the raw httpx text into the editor.\n            msg = \"Could not get model names from Ollama.\"\n            raise ValueError(msg) from e\n\n        return model_ids\n\n    async def is_valid_ollama_url(self, url: str) -> bool:\n        try:\n            url = transform_localhost_url(url)\n            if not url:\n                return False\n            # Strip /v1 suffix if present, as Ollama API endpoints are at root level\n            url = url.rstrip(\"/\").removesuffix(\"/v1\")\n            if not url.endswith(\"/\"):\n                url = url + \"/\"\n            response = await ssrf_safe_async_get(urljoin(url, \"api/tags\"), headers=self.headers)\n        except SSRFProtectionError as e:\n            msg = f\"SSRF Protection: {e}\"\n            raise ValueError(msg) from e\n        except httpx.RequestError:\n            return False\n        else:\n            return response.status_code == HTTP_STATUS_OK\n"
+              },
+              "is_refresh": false,
+              "model_name": {
+                "_input_type": "DropdownInput",
+                "advanced": false,
+                "api_editable": false,
+                "combobox": true,
+                "dialog_inputs": {},
+                "display_name": "Ollama Model",
+                "dynamic": false,
+                "external_options": {},
+                "info": "",
+                "name": "model_name",
+                "options": [
+                  "nomic-embed-text:latest"
+                ],
+                "options_metadata": [],
+                "override_skip": false,
+                "placeholder": "",
+                "real_time_refresh": true,
+                "refresh_button": true,
+                "required": true,
+                "show": true,
+                "title_case": false,
+                "toggle": false,
+                "tool_mode": false,
+                "trace_as_metadata": true,
+                "track_in_telemetry": true,
+                "type": "str",
+                "value": "nomic-embed-text:latest"
+              }
+            },
+            "tool_mode": false
+          },
+          "showNode": true,
+          "type": "ext:ollama:OllamaEmbeddingsComponent@official"
+        },
+        "dragging": false,
+        "id": "ext:ollama:OllamaEmbeddingsComponent@official-CjP0z",
+        "position": {
+          "x": -930.2968835734204,
+          "y": 652.1141155137824
+        },
+        "selected": false,
+        "type": "genericNode"
+      },
+      {
+        "data": {
+          "id": "TTPLVectorSync-lZuus",
+          "node": {
+            "base_classes": [
+              "JSON"
+            ],
+            "beta": false,
+            "conditional_paths": [],
+            "custom_fields": {},
+            "description": "Syncs documents into a local SQLite vector store: embeds only new or changed documents and deletes documents that no longer exist.",
+            "display_name": "TTPL Vector Sync",
+            "documentation": "",
+            "edited": true,
+            "field_order": [
+              "documents",
+              "embedding",
+              "db_path",
+              "chunk_size",
+              "chunk_overlap",
+              "document_prefix",
+              "allow_large_deletes"
+            ],
+            "frozen": false,
+            "icon": "database",
+            "legacy": false,
+            "lf_version": "1.13.3",
+            "metadata": {
+              "code_hash": "88a6156bc057",
+              "component_class_name": "VectorStoreSync",
+              "dependencies": {
+                "dependencies": [
+                  {
+                    "name": "lfx",
+                    "version": "1.13.3"
+                  }
+                ],
+                "total_dependencies": 1
+              },
+              "module": "custom_components.ttpl_vector_sync"
+            },
+            "minimized": false,
+            "output_types": [],
+            "outputs": [
+              {
+                "allows_loop": false,
+                "cache": true,
+                "display_name": "Sync Report",
+                "group_outputs": false,
+                "hidden": null,
+                "loop_types": null,
+                "method": "sync",
+                "name": "report",
+                "options": null,
+                "required_inputs": null,
+                "selected": "JSON",
+                "tool_mode": true,
+                "types": [
+                  "JSON"
+                ],
+                "value": "__UNDEFINED__"
+              }
+            ],
+            "pinned": false,
+            "template": {
+              "_type": "Component",
+              "allow_large_deletes": {
+                "_input_type": "BoolInput",
+                "advanced": true,
+                "api_editable": false,
+                "display_name": "Allow Large Deletes",
+                "dynamic": false,
+                "info": "Safety switch. If off, a sync that would delete more than half of the stored documents is stopped (protects against a failed or partial fetch wiping the store).",
+                "list": false,
+                "list_add_label": "Add More",
+                "name": "allow_large_deletes",
+                "override_skip": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "trace_as_metadata": true,
+                "track_in_telemetry": true,
+                "type": "bool",
+                "value": false
+              },
+              "chunk_overlap": {
+                "_input_type": "IntInput",
+                "advanced": true,
+                "api_editable": false,
+                "display_name": "Chunk Overlap (characters)",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "list_add_label": "Add More",
+                "name": "chunk_overlap",
+                "override_skip": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "trace_as_metadata": true,
+                "track_in_telemetry": true,
+                "type": "int",
+                "value": 150
+              },
+              "chunk_size": {
+                "_input_type": "IntInput",
+                "advanced": true,
+                "api_editable": false,
+                "display_name": "Chunk Size (characters)",
+                "dynamic": false,
+                "info": "",
+                "list": false,
+                "list_add_label": "Add More",
+                "name": "chunk_size",
+                "override_skip": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "trace_as_metadata": true,
+                "track_in_telemetry": true,
+                "type": "int",
+                "value": 1000
+              },
+              "code": {
+                "advanced": true,
+                "api_editable": false,
+                "dynamic": true,
+                "fileTypes": [],
+                "file_path": "",
+                "info": "",
+                "list": false,
+                "load_from_db": false,
+                "multiline": true,
+                "name": "code",
+                "password": false,
+                "placeholder": "",
+                "required": true,
+                "show": true,
+                "title_case": false,
+                "type": "code",
+                "value": "import array\nimport hashlib\nimport os\nimport sqlite3\nfrom datetime import datetime, timezone\n\nfrom lfx.custom.custom_component.component import Component\nfrom lfx.io import BoolInput, HandleInput, IntInput, MessageTextInput, Output\nfrom lfx.schema.data import Data\n\n\nclass VectorStoreSync(Component):\n    display_name = \"TTPL Vector Sync\"\n    description = (\n        \"Syncs documents into a local SQLite vector store: embeds only new or changed \"\n        \"documents and deletes documents that no longer exist.\"\n    )\n    icon = \"database\"\n    name = \"TTPLVectorSync\"\n\n    inputs = [\n        HandleInput(\n            name=\"documents\",\n            display_name=\"Documents\",\n            input_types=[\"DataFrame\", \"Table\"],\n            info=\"Output of WordPress Fetcher (needs text, title, url, doc_id columns).\",\n        ),\n        HandleInput(name=\"embedding\", display_name=\"Embedding\", input_types=[\"Embeddings\"]),\n        MessageTextInput(\n            name=\"db_path\",\n            display_name=\"Database File\",\n            value=\"~/langflow/data/ttpl_vectors.sqlite\",\n            info=\"Where the vector store is saved. The Search component must point to the same file.\",\n        ),\n        IntInput(name=\"chunk_size\", display_name=\"Chunk Size (characters)\", value=1000, advanced=True),\n        IntInput(name=\"chunk_overlap\", display_name=\"Chunk Overlap (characters)\", value=150, advanced=True),\n        MessageTextInput(\n            name=\"document_prefix\",\n            display_name=\"Document Prefix\",\n            value=\"search_document: \",\n            info=\"Task prefix added before embedding. nomic-embed-text expects 'search_document: '. \"\n            \"Leave empty for other models.\",\n            advanced=True,\n        ),\n        BoolInput(\n            name=\"allow_large_deletes\",\n            display_name=\"Allow Large Deletes\",\n            value=False,\n            info=\"Safety switch. If off, a sync that would delete more than half of the stored \"\n            \"documents is stopped (protects against a failed or partial fetch wiping the store).\",\n            advanced=True,\n        ),\n    ]\n\n    outputs = [\n        Output(display_name=\"Sync Report\", name=\"report\", method=\"sync\"),\n    ]\n\n    # ---------- helpers ----------\n\n    def _connect(self) -> sqlite3.Connection:\n        path = os.path.expanduser(self.db_path.strip())\n        os.makedirs(os.path.dirname(path) or \".\", exist_ok=True)\n        conn = sqlite3.connect(path)\n        conn.execute(\"PRAGMA foreign_keys = ON\")\n        conn.executescript(\n            \"\"\"\n            CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);\n            CREATE TABLE IF NOT EXISTS documents (\n                doc_id TEXT PRIMARY KEY,\n                title TEXT,\n                url TEXT,\n                content_type TEXT,\n                content_hash TEXT,\n                modified_gmt TEXT,\n                synced_at TEXT\n            );\n            CREATE TABLE IF NOT EXISTS chunks (\n                chunk_id TEXT PRIMARY KEY,\n                doc_id TEXT REFERENCES documents(doc_id) ON DELETE CASCADE,\n                chunk_index INTEGER,\n                text TEXT,\n                embedding BLOB\n            );\n            CREATE INDEX IF NOT EXISTS idx_chunks_doc ON chunks(doc_id);\n            \"\"\"\n        )\n        return conn\n\n    def _chunk(self, text: str, header: str) -> list[str]:\n        \"\"\"Split text into ~chunk_size pieces on line boundaries; prefix each with the doc header.\"\"\"\n        size = max(200, int(self.chunk_size))\n        overlap = max(0, min(int(self.chunk_overlap), size // 2))\n        pieces = []\n        for line in text.splitlines():\n            line = line.strip()\n            while len(line) > size:  # hard-split very long lines\n                pieces.append(line[:size])\n                line = line[size - overlap :]\n            if line:\n                pieces.append(line)\n\n        chunks, current = [], \"\"\n        for piece in pieces:\n            if current and len(current) + 1 + len(piece) > size:\n                chunks.append(current)\n                tail = current[-overlap:] if overlap else \"\"\n                if \" \" in tail:  # start the overlap at a word boundary\n                    tail = tail.split(\" \", 1)[1]\n                current = (tail + \"\\n\" + piece).strip() if tail else piece\n            else:\n                current = f\"{current}\\n{piece}\" if current else piece\n        if current:\n            chunks.append(current)\n        return [f\"{header}\\n\\n{c}\" for c in chunks] or [header]\n\n    @staticmethod\n    def _to_blob(vector) -> bytes:\n        return array.array(\"f\", [float(x) for x in vector]).tobytes()\n\n    def _model_name(self) -> str:\n        return str(getattr(self.embedding, \"model\", None) or type(self.embedding).__name__)\n\n    # ---------- main ----------\n\n    def sync(self) -> Data:\n        df = self.documents\n        records = df.to_dict(\"records\") if hasattr(df, \"to_dict\") else list(df or [])\n        incoming = {}\n        for row in records:\n            doc_id = str(row.get(\"doc_id\") or \"\").strip()\n            text = str(row.get(\"text\") or \"\").strip()\n            if doc_id and text:\n                incoming[doc_id] = row\n        if not incoming:\n            msg = \"No documents received. Check that the WordPress Fetcher ran successfully.\"\n            raise ValueError(msg)\n\n        conn = self._connect()\n        try:\n            model = self._model_name()\n            prefix = self.document_prefix or \"\"\n            stored_model = conn.execute(\"SELECT value FROM meta WHERE key='embedding_model'\").fetchone()\n            stored_prefix = conn.execute(\"SELECT value FROM meta WHERE key='document_prefix'\").fetchone()\n            settings_changed = bool(\n                (stored_model and stored_model[0] != model) or (stored_prefix and stored_prefix[0] != prefix)\n            )\n            if settings_changed:\n                self.log(f\"Embedding model/prefix changed (was {stored_model}, now {model}); re-embedding everything.\")\n                conn.execute(\"DELETE FROM documents\")\n\n            existing = dict(conn.execute(\"SELECT doc_id, content_hash FROM documents\").fetchall())\n\n            to_delete = [d for d in existing if d not in incoming]\n            if existing and len(to_delete) > len(existing) / 2 and not self.allow_large_deletes:\n                msg = (\n                    f\"Stopped: this sync would delete {len(to_delete)} of {len(existing)} stored documents. \"\n                    \"That usually means the fetch failed or was partial. If the deletions are intended, \"\n                    \"turn on 'Allow Large Deletes' and run again.\"\n                )\n                raise ValueError(msg)\n\n            new_ids, changed_ids, unchanged = [], [], 0\n            for doc_id, row in incoming.items():\n                content_hash = hashlib.sha256(str(row[\"text\"]).encode(\"utf-8\")).hexdigest()\n                row[\"_hash\"] = content_hash\n                if doc_id not in existing:\n                    new_ids.append(doc_id)\n                elif existing[doc_id] != content_hash:\n                    changed_ids.append(doc_id)\n                else:\n                    unchanged += 1\n\n            # Deletions (chunks go with them via ON DELETE CASCADE)\n            for doc_id in to_delete:\n                conn.execute(\"DELETE FROM documents WHERE doc_id = ?\", (doc_id,))\n\n            # Embed and upsert new/changed documents\n            now = datetime.now(timezone.utc).isoformat(timespec=\"seconds\")\n            embedded_chunks = 0\n            for doc_id in new_ids + changed_ids:\n                row = incoming[doc_id]\n                title = str(row.get(\"title\") or \"\")\n                url = str(row.get(\"url\") or \"\")\n                body = str(row[\"text\"])\n                # Every chunk repeats the document header so it stays self-describing.\n                header = f\"Title: {title}\\nURL: {url}\"\n                if body.startswith(\"Title:\") and \"\\n\\n\" in body:\n                    # Use the fetcher's own header block (Title, URL, Published, Last updated)\n                    header, body = body.split(\"\\n\\n\", 1)\n                chunks = self._chunk(body, header)\n                vectors = self.embedding.embed_documents([prefix + c for c in chunks])\n                if len(vectors) != len(chunks):\n                    msg = f\"Embedding model returned {len(vectors)} vectors for {len(chunks)} chunks ({doc_id}).\"\n                    raise ValueError(msg)\n\n                conn.execute(\"DELETE FROM documents WHERE doc_id = ?\", (doc_id,))\n                conn.execute(\n                    \"INSERT INTO documents VALUES (?, ?, ?, ?, ?, ?, ?)\",\n                    (\n                        doc_id,\n                        title,\n                        url,\n                        str(row.get(\"content_type\") or \"\"),\n                        row[\"_hash\"],\n                        str(row.get(\"modified_gmt\") or \"\"),\n                        now,\n                    ),\n                )\n                conn.executemany(\n                    \"INSERT INTO chunks VALUES (?, ?, ?, ?, ?)\",\n                    [\n                        (f\"{doc_id}#{i}\", doc_id, i, chunk, self._to_blob(vec))\n                        for i, (chunk, vec) in enumerate(zip(chunks, vectors))\n                    ],\n                )\n                embedded_chunks += len(chunks)\n\n            dim = None\n            first = conn.execute(\"SELECT embedding FROM chunks LIMIT 1\").fetchone()\n            if first:\n                dim = len(first[0]) // 4\n            for key, value in (\n                (\"embedding_model\", model),\n                (\"document_prefix\", prefix),\n                (\"dimension\", str(dim)),\n                (\"last_sync\", now),\n            ):\n                conn.execute(\"INSERT OR REPLACE INTO meta VALUES (?, ?)\", (key, value))\n            conn.commit()\n\n            total_docs = conn.execute(\"SELECT COUNT(*) FROM documents\").fetchone()[0]\n            total_chunks = conn.execute(\"SELECT COUNT(*) FROM chunks\").fetchone()[0]\n        except Exception:\n            conn.rollback()\n            raise\n        finally:\n            conn.close()\n\n        report = {\n            \"new\": len(new_ids),\n            \"updated\": len(changed_ids),\n            \"deleted\": len(to_delete),\n            \"unchanged\": unchanged,\n            \"chunks_embedded_this_run\": embedded_chunks,\n            \"total_documents\": total_docs,\n            \"total_chunks\": total_chunks,\n            \"embedding_model\": model,\n            \"dimension\": dim,\n            \"db_file\": os.path.expanduser(self.db_path.strip()),\n            \"last_sync\": now,\n        }\n        summary = (\n            f\"new {report['new']} | updated {report['updated']} | deleted {report['deleted']} | \"\n            f\"unchanged {report['unchanged']} | {embedded_chunks} chunks embedded | \"\n            f\"store: {total_docs} docs / {total_chunks} chunks\"\n        )\n        details = \"\\n\".join(\n            [summary, \"\"]\n            + [f\"+ new: {d}\" for d in new_ids]\n            + [f\"~ updated: {d}\" for d in changed_ids]\n            + [f\"- deleted: {d}\" for d in to_delete]\n        )\n        self.log(details)\n        self.status = summary\n        return Data(data=report)\n"
+              },
+              "db_path": {
+                "_input_type": "MessageTextInput",
+                "advanced": false,
+                "api_editable": false,
+                "display_name": "Database File",
+                "dynamic": false,
+                "info": "Where the vector store is saved. The Search component must point to the same file.",
+                "input_types": [
+                  "Message"
+                ],
+                "list": false,
+                "list_add_label": "Add More",
+                "load_from_db": false,
+                "name": "db_path",
+                "override_skip": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "trace_as_input": true,
+                "trace_as_metadata": true,
+                "track_in_telemetry": false,
+                "type": "str",
+                "value": "~/langflow/data/ttpl_vectors.sqlite"
+              },
+              "document_prefix": {
+                "_input_type": "MessageTextInput",
+                "advanced": true,
+                "api_editable": false,
+                "display_name": "Document Prefix",
+                "dynamic": false,
+                "info": "Task prefix added before embedding. nomic-embed-text expects 'search_document: '. Leave empty for other models.",
+                "input_types": [
+                  "Message"
+                ],
+                "list": false,
+                "list_add_label": "Add More",
+                "load_from_db": false,
+                "name": "document_prefix",
+                "override_skip": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "tool_mode": false,
+                "trace_as_input": true,
+                "trace_as_metadata": true,
+                "track_in_telemetry": false,
+                "type": "str",
+                "value": "search_document: "
+              },
+              "documents": {
+                "_input_type": "HandleInput",
+                "advanced": false,
+                "api_editable": false,
+                "display_name": "Documents",
+                "dynamic": false,
+                "info": "Output of WordPress Fetcher (needs text, title, url, doc_id columns).",
+                "input_types": [
+                  "DataFrame",
+                  "Table"
+                ],
+                "list": false,
+                "list_add_label": "Add More",
+                "name": "documents",
+                "override_skip": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "trace_as_metadata": true,
+                "track_in_telemetry": false,
+                "type": "other",
+                "value": ""
+              },
+              "embedding": {
+                "_input_type": "HandleInput",
+                "advanced": false,
+                "api_editable": false,
+                "display_name": "Embedding",
+                "dynamic": false,
+                "info": "",
+                "input_types": [
+                  "Embeddings"
+                ],
+                "list": false,
+                "list_add_label": "Add More",
+                "name": "embedding",
+                "override_skip": false,
+                "placeholder": "",
+                "required": false,
+                "show": true,
+                "title_case": false,
+                "trace_as_metadata": true,
+                "track_in_telemetry": false,
+                "type": "other",
+                "value": ""
+              }
+            },
+            "tool_mode": false
+          },
+          "showNode": true,
+          "type": "TTPLVectorSync"
+        },
+        "dragging": false,
+        "id": "TTPLVectorSync-lZuus",
+        "position": {
+          "x": -489.8797087841765,
+          "y": 149.5926900978104
+        },
+        "selected": false,
+        "type": "genericNode"
+      }
+    ],
+    "viewport": {
+      "x": 1013.0783830556986,
+      "y": 45.955375195872875,
+      "zoom": 0.6585176419721566
+    }
+  },
+  "description": "Reads the website and updates the vector store.",
+  "endpoint_name": null,
+  "id": "afaae27f-bd8d-4a81-8c5e-dc87cc900cfe",
+  "is_component": false,
+  "last_tested_version": "1.13.3",
+  "locked": false,
+  "name": "TTPL Sync",
+  "tags": []
+}

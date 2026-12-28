@@ -1,0 +1,8 @@
+[Unit]
+Description=Run the website sync every 12 hours
+
+[Timer]
+OnCalendar=*-*-* 00/12:00:00
+
+[Install]
+WantedBy=timers.target

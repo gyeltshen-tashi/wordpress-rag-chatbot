@@ -1,0 +1,82 @@
+Title: Electronic Patient Information System (ePIS)
+URL: https://thimphutechpark.bt/index.php/epis-2/
+
+Overview
+Our Electronic Patient Information System (ePIS) / Electronic Medical Records (EMR) System is a cutting-edge solution designed to revolutionize healthcare management in Bhutan and beyond. Offering a robust set of functional features, a secure technical foundation, and broad use cases, our system ensures efficient hospital management, seamless patient care, and integration of crucial medical devices.
+
+Functional Features
+a. Robust Electronic Patient Records
+- Capture, store, and manage comprehensive patient information securely.
+- Ensure accessibility to authorized healthcare providers for improved patient care.
+b. Complete Hospital Management System
+- Streamline administrative tasks, such as scheduling, billing, and inventory management.
+- Enhance overall hospital efficiency through centralized control and monitoring.
+c. Integration of Lab and Radio Devices
+- Seamlessly connect and integrate laboratory and radiology devices for efficient diagnostics.
+- Facilitate quicker decision-making and improved patient outcomes through integrated data.
+- Implement industry standards, such as HL7 for lab data, ASTM for lab processes, and DICOM for radiology, ensuring seamless data exchange and interoperability.
+
+Technical Foundation
+a. Based on Open-Source Frameworks and Software
+- Leverage the power and flexibility of open-source technologies for cost-effectiveness.
+- Ensure transparency, community support, and adaptability to evolving healthcare standards.
+b. Microservices Architecture
+- Enable scalability and flexibility through a modular and distributed architecture.
+- Ensure easy maintenance, updates, and customization to meet specific hospital requirements.
+
+Use Case
+a. Used Across All Hospitals in Bhutan
+- Tailored to meet the unique healthcare needs of Bhutanese hospitals.
+- Promote interoperability, data exchange, and standardized healthcare practices nationwide.
+
+Key Benefits
+- Improved Patient Care: Enhance the quality and continuity of care through comprehensive patient records.
+- Efficient Hospital Operations: Streamline administrative processes, reducing workload and improving resource utilization.
+- Interconnected Healthcare Ecosystem: Facilitate collaboration among healthcare providers, laboratories, and radiology departments.
+
+Conclusion
+Our EMR System represents a holistic solution designed to elevate healthcare standards across all hospitals in Bhutan. By combining robust functionality, open-source technology, and a nation-wide use case, we aim to create a seamless and efficient healthcare management ecosystem that prioritizes patient well-being and operational excellence.
+
+For enquiries: enquiries@thimphutechpark.bt | https://thimphutechpark.bt
+---
+Title: TTPL Products and Key Links
+URL: https://thimphutechpark.bt/
+
+Thimphu TechPark Limited (TTPL) products and services, with links:
+- TTPL main website: https://thimphutechpark.bt/
+- ERP Solutions (SAP and IntegraSuite ERP): https://thimphutechpark.bt/index.php/erp-solutions/
+- ePIS (Electronic Patient Information System): https://thimphutechpark.bt/index.php/epis-2/
+- TheGateway (e-recruitment platform serving multiple agencies; used to apply for TTPL vacancies): https://thegateway.bt/
+- AI CustCare (AI-powered customer support system): https://thimphutechpark.bt/index.php/aicustcare/
+- Tender.bt (e-procurement system for tendering; bids for TTPL tenders are submitted here): https://tender.bt/
+- Custom Software Development: https://thimphutechpark.bt/index.php/custom-software-development/
+- Cyber Security Service: https://thimphutechpark.bt/index.php/cyber-security-service/
+- Microsoft Products: https://thimphutechpark.bt/index.php/microsoft-products/
+- TechPark Services (rent a space, data centre, training and consultancy): https://thimphutechpark.bt/index.php/techpark-services-2/
+- Bhutan Innovation and Technology Centre (BITC): https://thimphutechpark.bt/index.php/bhutan-innovation-and-technology-centre/
+
+Contact TTPL:
+- Address: Wangchu Taba, Babesa, Thimphu, Bhutan
+- Email: enquiries@thimphutechpark.bt
+- Phone: +975-2-350986 (PBX)
+- Contact page: https://thimphutechpark.bt/index.php/contacts/
+---
+Title: How to Apply for a Job at TTPL
+URL: https://thegateway.bt/
+
+How to apply for a job at Thimphu TechPark Limited (TTPL):
+- All job applications to TTPL are made online through TheGateway: https://thegateway.bt/
+- TTPL announces its vacancies on the TTPL website (https://thimphutechpark.bt/) and on TheGateway.
+- To apply, find the TTPL vacancy on TheGateway and submit your application there, following the instructions and the last date given in the vacancy announcement.
+- TTPL no longer uses a separate downloadable job application form. Applications are accepted only through TheGateway.
+- For questions about a vacancy, contact enquiries@thimphutechpark.bt or +975-2-350986.
+---
+Title: Where is Thimphu TechPark Located? (Address and Contact)
+URL: https://thimphutechpark.bt/index.php/contacts/
+
+Where is Thimphu TechPark (TTPL) located?
+Thimphu TechPark Limited is located at Wangchu Taba, Babesa, Thimphu, Bhutan.
+- Location and address: Wangchu Taba, Babesa, Thimphu, Bhutan
+- Email: enquiries@thimphutechpark.bt
+- Phone: +975-2-350986 (PBX)
+- Contact page: https://thimphutechpark.bt/index.php/contacts/

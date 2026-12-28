@@ -1,0 +1,8 @@
+[Unit]
+Description=Sync the website content into the chatbot
+After=langflow.service
+
+[Service]
+Type=oneshot
+User=YOUR_USER
+ExecStart=/usr/bin/curl -K /home/YOUR_USER/wordpress-rag-chatbot/deploy/sync.conf
