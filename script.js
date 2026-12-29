@@ -27,7 +27,12 @@
      Set it with data-api-url="https://…/chat" on the script tag, or window.TechParkChatConfig = { apiUrl: "…" }.
      The default is the proxy running on this computer, for local testing only. */
   var API_URL = (script && script.getAttribute("data-api-url")) || CONFIG.apiUrl || "http://localhost:8000/chat";
+  var STREAM_URL = API_URL.replace(/\/+$/, "") + "/stream"; // same proxy, but the answer arrives word by word
   var MAX_CHARS = 500; // keep equal to MAX_MESSAGE_CHARS in the proxy's .env
+
+  /* ---- EDIT HERE: typing speed ----
+     How fast the bot's answer appears, in words per second. Higher is faster. */
+  var WORDS_PER_SECOND = 15;
 
   var TIME_ZONE = "Asia/Thimphu"; // Bhutan Time (UTC+6)
 
@@ -162,6 +167,7 @@
     }
     .typing i:nth-child(2) { animation-delay: .15s; }
     .typing i:nth-child(3) { animation-delay: .3s; }
+    .typing.more { padding: 0; margin-left: 6px; }
     @keyframes blink { 0%, 80%, 100% { opacity: .3; } 40% { opacity: 1; } }
 
     /* ---------- footer ---------- */
@@ -241,6 +247,25 @@
     @media (max-width: 480px) {
       .compose input { font-size: 16px; }
     }
+      
+    /* ---------- expand button ---------- */
+    .expand {
+      width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, .3);
+      background: rgba(255, 255, 255, .12); color: #fff;
+      display: grid; place-items: center;
+    }
+    .expand:hover { background: rgba(255, 255, 255, .22); }
+    .expand:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+    .expand svg { width: 13px; height: 13px; }
+    @media (min-width: 481px) {
+      .panel { width: 360px; } /* a little wider, to fit the third button */
+      .panel { transition: opacity .22s ease, transform .22s ease, width .25s ease, height .25s ease, visibility 0s linear .22s; }
+      .panel.expanded { width: min(640px, calc(100vw - 40px)); height: min(820px, calc(100vh - 100px)); }
+    }
+    @media (max-width: 480px) {
+      .expand { display: none; } /* the chat already fills the screen on phones */
+    }
   `;
 
   var ICON = {
@@ -248,6 +273,8 @@
     x: '<svg class="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
     closeSm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
     reset: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
+    expand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>',
+    shrink: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6"/><path d="M20 10h-6V4"/><path d="M14 10l7-7"/><path d="M3 21l7-7"/></svg>',
     arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'
   };
 
@@ -266,6 +293,7 @@
           '<div class="sub">Q&A Bot</div></div>' +
           '<div class="actions">' +
             '<button class="reset" aria-label="Start a new conversation" title="New conversation">' + ICON.reset + "</button>" +
+            '<button class="expand" aria-label="Make bigger" title="Make bigger">' + ICON.expand + "</button>" +
             '<button class="close" aria-label="Close chat" title="Close">' + ICON.closeSm + "</button>" +
           "</div>" +
         "</header>" +
@@ -289,6 +317,8 @@
   var input = $(".compose input"), launcher = $(".launcher");
   var greeted = false;
   var sessionId = null; // conversation ID from the proxy, so follow-up questions keep their context
+  var activeRequest = null; // the answer being received, so a reset can cancel it
+  var finishTyping = null; // set while an answer is being typed out; calling it shows the rest at once
   var convo = 0; // bumps on every reset so late replies from an old chat are dropped
   var FALLBACK = "I couldn\u2019t find a response. Please try again.";
 
@@ -386,6 +416,7 @@
     row.appendChild(col);
     body.appendChild(row);
     body.scrollTop = body.scrollHeight;
+    return msg;
   }
 
   function showTyping() {
@@ -414,43 +445,181 @@
     return FALLBACK;
   }
 
-  function getReply(text, id) {
-    return fetch(API_URL, {
+  function post(url, text, signal) {
+    return fetch(url, {
       method: "POST",
-      headers: { "Accept": "application/json", "Content-Type": "application/json" },
-      body: JSON.stringify({ message: text, session_id: sessionId })
-    }).then(function (response) {
-      return response.text().then(function (raw) {
-        var data;
-        try { data = raw ? JSON.parse(raw) : null; }
-        catch (_) { data = raw; }
-        if (!response.ok) {
-          // The proxy explains expected problems in "detail" (too long, too many messages, too slow).
-          var problem = new Error(extractReply(data));
-          problem.friendly = !!(data && typeof data.detail === "string");
-          throw problem;
-        }
-        if (id === convo && data && data.session_id) sessionId = data.session_id;
-        return extractReply(data);
-      });
+      headers: { "Accept": "application/json, text/event-stream", "Content-Type": "application/json" },
+      body: JSON.stringify({ message: text, session_id: sessionId }),
+      signal: signal
     });
   }
 
+  function friendlyError(message) {
+    var problem = new Error(message);
+    problem.friendly = true; // safe to show to the visitor
+    return problem;
+  }
+
+  // Reads a normal reply: the whole answer, or an error, in one piece of JSON.
+  function readJson(response) {
+    return response.text().then(function (raw) {
+      var data;
+      try { data = raw ? JSON.parse(raw) : null; }
+      catch (_) { data = raw; }
+      if (!response.ok) {
+        // The proxy explains expected problems in "detail" (too long, too many messages, too slow).
+        throw data && typeof data.detail === "string" ? friendlyError(data.detail) : new Error("HTTP " + response.status);
+      }
+      return { answer: extractReply(data), session_id: data && data.session_id };
+    });
+  }
+
+  // Reads a streamed reply. The proxy sends events, each a "data: {...}" line followed by an empty line:
+  //   token: the next piece of text   done: the full answer   error: a friendly message
+  function readStream(response, onText) {
+    var reader = response.body.getReader();
+    var decoder = new TextDecoder();
+    var buffer = "", answer = "";
+    function next() {
+      return reader.read().then(function (part) {
+        buffer += part.done ? decoder.decode() : decoder.decode(part.value, { stream: true });
+        var events = buffer.split("\n\n");
+        buffer = events.pop(); // the last piece may be incomplete, so keep it for the next round
+        for (var i = 0; i < events.length; i++) {
+          if (events[i].indexOf("data: ") !== 0) continue;
+          var event = JSON.parse(events[i].slice(6));
+          if (event.type === "token") { answer += event.text; onText(answer); }
+          else if (event.type === "done") return event;
+          else if (event.type === "error") throw friendlyError(event.detail);
+        }
+        if (part.done) throw new Error("The answer was cut off.");
+        return next();
+      });
+    }
+    return next();
+  }
+
+  // Asks the proxy. onText is called with the text so far, each time more of it arrives.
+  function getReply(text, onText, signal) {
+    return post(STREAM_URL, text, signal).then(function (response) {
+      // An older proxy without streaming: ask for the whole answer instead.
+      if (response.status === 404 || response.status === 405) return post(API_URL, text, signal).then(readJson);
+      var type = response.headers.get("content-type") || "";
+      if (!response.ok || type.indexOf("text/event-stream") < 0 || !response.body) return readJson(response);
+      return readStream(response, onText);
+    });
+  }
+
+  // One step of the typing effect: the next word, together with a list marker ("- " or "1. ") in front of it.
+  // A [label](link) counts as one word, so visitors never see half of it.
+  var NEXT_WORD = /\s*(?:(?:[-*\u2022]|\d{1,2}\.)\s+)?(?:\[[^\]\n]*\]\([^)\s]*\)|\S+)/y;
+  var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
+
   function send(text) {
     text = (text || "").trim();
-    if (!text) return;
+    if (!text || activeRequest) return; // one question at a time
+    if (finishTyping) finishTyping();   // the last answer has arrived but is still being typed out
     addMessage("user", text);
     input.value = "";
     var typing = showTyping();
     var id = convo;
-    Promise.resolve(getReply(text, id)).then(function (reply) {
-      setTimeout(function () {
-        if (id !== convo) return;
+    var msg = null;       // the bot's message, created when the first word is shown
+    var latest = "";      // all the text received so far
+    var shown = 0;        // how many characters of it are on screen
+    var complete = false; // true once the whole answer has been received
+    var credit = 1;       // how many words may be shown now; it grows with time
+    var last = 0;         // when the previous step ran
+    var frame = 0;
+    var request = activeRequest = new AbortController();
+
+    function draw() {
+      // Follow the answer down, unless the visitor has scrolled up to read something.
+      var follow = body.scrollHeight - body.scrollTop - body.clientHeight < 60;
+      if (!msg) {
         typing.remove();
-        addMessage("bot", reply);
-      }, 700);
-    }).catch(function (problem) {
+        msg = addMessage("bot", "");
+        msg.setAttribute("aria-busy", "true"); // screen readers wait for the finished answer
+        follow = true;
+      }
+      var visible = latest.slice(0, shown);
+      if (visible.split("**").length % 2 === 0) { // bold text that hasn't ended yet: hide its ** for now
+        var mark = visible.lastIndexOf("**");
+        visible = visible.slice(0, mark) + visible.slice(mark + 2);
+      }
+      msg.textContent = "";
+      renderBotText(msg, visible);
+      if (follow) body.scrollTo({ top: body.scrollHeight, behavior: "instant" });
+    }
+
+    // Moving dots after the last word: more of the answer is still coming.
+    function showDots() {
+      if (!msg || msg.querySelector(".more")) return;
+      var end = msg.lastElementChild;
+      if (end.tagName === "UL" || end.tagName === "OL") end = end.lastElementChild; // the last list item
+      end.insertAdjacentHTML("beforeend", '<span class="typing more"><i></i><i></i><i></i></span>');
+    }
+
+    // Where the next word ends, or 0 if it hasn't fully arrived yet.
+    function nextStop() {
+      NEXT_WORD.lastIndex = shown;
+      var word = NEXT_WORD.exec(latest);
+      if (!word) return 0;
+      var end = shown + word[0].length;
+      return end < latest.length || complete ? end : 0;
+    }
+
+    function step(now) {
+      frame = 0;
+      if (id !== convo) return; // the visitor started a new chat
+      // Usually WORDS_PER_SECOND, but faster for long answers, so nobody waits for the typing.
+      var waiting = latest.slice(shown).split(/\s+/).length;
+      credit += Math.max(0, now - last) / 1000 * Math.max(WORDS_PER_SECOND, waiting / 3);
+      last = now;
+      var before = shown, stop = nextStop();
+      while (stop && (credit >= 1 || (reducedMotion && reducedMotion.matches))) {
+        shown = stop;
+        credit--;
+        stop = nextStop();
+      }
+      if (shown > before) draw();
+      if (stop) frame = requestAnimationFrame(step);
+      else if (complete) showAll();
+      else {
+        credit = Math.min(credit, 1); // waiting for more text: don't save up time for a burst
+        showDots();
+      }
+    }
+
+    function start() {
+      if (frame) return;
+      last = performance.now();
+      frame = requestAnimationFrame(step);
+    }
+
+    // Shows everything received so far and ends the typing effect.
+    function showAll() {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      if (finishTyping === showAll) finishTyping = null;
+      if (latest.trim()) { shown = latest.length; draw(); }
+      if (msg) msg.removeAttribute("aria-busy");
+    }
+
+    getReply(text, function (soFar) { latest = soFar; start(); }, request.signal).then(function (reply) {
       if (id !== convo) return;
+      activeRequest = null;
+      if (reply.session_id) sessionId = reply.session_id;
+      var answer = String(reply.answer || "").trim() ? reply.answer : FALLBACK;
+      var same = answer.slice(0, shown) === latest.slice(0, shown);
+      latest = answer;
+      complete = true;
+      finishTyping = showAll;
+      if (same) start();
+      else showAll(); // the final text differs from what was typed: just show it
+    }).catch(function (problem) {
+      if (id !== convo) return; // the visitor started a new chat
+      activeRequest = null;
+      showAll(); // keep the part of the answer that did arrive
       typing.remove();
       addMessage("bot", problem && problem.friendly
         ? problem.message
@@ -466,6 +635,8 @@
 
   function resetChat() {
     convo++;
+    if (activeRequest) { activeRequest.abort(); activeRequest = null; } // stop an answer still being written
+    finishTyping = null;
     sessionId = null; // a new conversation gets a new ID from the proxy
     body.innerHTML = "";
     input.value = "";
@@ -506,6 +677,12 @@
   /* ---------- events ---------- */
   launcher.addEventListener("click", function () { setOpen(!wrap.classList.contains("open")); });
   $(".reset").addEventListener("click", resetChat);
+  $(".expand").addEventListener("click", function () {
+    var big = panel.classList.toggle("expanded");
+    this.innerHTML = big ? ICON.shrink : ICON.expand;
+    this.title = big ? "Make smaller" : "Make bigger";
+    this.setAttribute("aria-label", this.title);
+  });
   $(".close").addEventListener("click", function () { setOpen(false); });
   $(".send").addEventListener("click", function () { send(input.value); });
   input.addEventListener("keydown", function (e) { if (e.key === "Enter") send(input.value); });

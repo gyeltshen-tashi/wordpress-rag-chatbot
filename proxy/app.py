@@ -14,16 +14,19 @@ Run locally:
     uvicorn app:app --port 8000 --reload
 """
 
+import json
 import os
 import re
 import time
 import uuid
 from collections import defaultdict, deque
+from collections.abc import AsyncIterator
 
 import httpx
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 load_dotenv()  # reads settings from a .env file next to this script
@@ -36,6 +39,11 @@ ALLOWED_ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(","
 RATE_LIMIT_PER_MINUTE = int(os.getenv("RATE_LIMIT_PER_MINUTE", "10"))
 MAX_MESSAGE_CHARS = int(os.getenv("MAX_MESSAGE_CHARS", "500"))
 LANGFLOW_TIMEOUT_SECONDS = float(os.getenv("LANGFLOW_TIMEOUT_SECONDS", "120"))
+RUN_URL = f"{LANGFLOW_URL}/api/v1/run/{LANGFLOW_FLOW_ID}"
+
+# What visitors see when something goes wrong. The real reason goes to the server log.
+TOO_SLOW = "The assistant took too long to answer. Please try again."
+UNAVAILABLE = "The assistant is temporarily unavailable. Please try again later."
 
 
 if not LANGFLOW_FLOW_ID or not LANGFLOW_API_KEY:
@@ -115,8 +123,8 @@ def health() -> dict:
     return {"status": "ok"}
 
 
-@app.post("/chat", response_model=ChatResponse)
-async def chat(body: ChatRequest, request: Request) -> ChatResponse:
+def prepare(body: ChatRequest, request: Request) -> tuple[str, dict]:
+    """Check one visitor message. Returns the conversation ID and the request to send to Langflow."""
     check_rate_limit(client_ip_of(request))
 
     message = body.message.strip()
@@ -128,26 +136,80 @@ async def chat(body: ChatRequest, request: Request) -> ChatResponse:
         )
 
     session_id = body.session_id if body.session_id and SESSION_ID_RE.match(body.session_id) else str(uuid.uuid4())
-
     payload = {
         "input_value": message,
         "input_type": "chat",
         "output_type": "chat",
         "session_id": session_id,
     }
+    return session_id, payload
+
+
+@app.post("/chat", response_model=ChatResponse)
+async def chat(body: ChatRequest, request: Request) -> ChatResponse:
+    """The whole answer at once. Used by tests/run_eval.py, and by the widget if streaming isn't available."""
+    session_id, payload = prepare(body, request)
     try:
         async with httpx.AsyncClient(timeout=LANGFLOW_TIMEOUT_SECONDS) as client:
-            response = await client.post(
-                f"{LANGFLOW_URL}/api/v1/run/{LANGFLOW_FLOW_ID}",
-                json=payload,
-                headers={"x-api-key": LANGFLOW_API_KEY},
-            )
+            response = await client.post(RUN_URL, json=payload, headers={"x-api-key": LANGFLOW_API_KEY})
         response.raise_for_status()
         answer = extract_answer(response.json())
     except httpx.TimeoutException:
-        raise HTTPException(status_code=504, detail="The assistant took too long to answer. Please try again.")
+        raise HTTPException(status_code=504, detail=TOO_SLOW)
     except (httpx.HTTPError, ValueError) as err:
         print(f"[proxy] Langflow error: {err!r}")  # visible in the server log, not to the visitor
-        raise HTTPException(status_code=502, detail="The assistant is temporarily unavailable. Please try again later.")
+        raise HTTPException(status_code=502, detail=UNAVAILABLE)
 
     return ChatResponse(answer=answer, session_id=session_id)
+
+
+def sse(event: dict) -> str:
+    """One server-sent event: a "data:" line followed by an empty line."""
+    return f"data: {json.dumps(event)}\n\n"
+
+
+async def stream_answer(session_id: str, payload: dict) -> AsyncIterator[str]:
+    """Pass the answer on piece by piece, as Langflow writes it.
+
+    Sends "token" events with the next piece of text, then one "done" event with the full answer.
+    If something goes wrong, sends an "error" event with a friendly message instead.
+    """
+    try:
+        async with (
+            httpx.AsyncClient(timeout=LANGFLOW_TIMEOUT_SECONDS) as client,
+            client.stream(
+                "POST", RUN_URL, params={"stream": "true"}, json=payload, headers={"x-api-key": LANGFLOW_API_KEY}
+            ) as response,
+        ):
+            response.raise_for_status()
+            async for line in response.aiter_lines():  # Langflow sends one JSON object per line
+                if not line.strip():
+                    continue
+                event = json.loads(line)
+                kind, data = event.get("event"), event.get("data") or {}
+                if kind == "token":
+                    yield sse({"type": "token", "text": data.get("chunk") or ""})
+                elif kind == "error":
+                    raise ValueError(f"Langflow reported: {str(data.get('error') or data.get('text'))[:500]}")
+                elif kind == "end":
+                    answer = extract_answer(data.get("result") or {})
+                    yield sse({"type": "done", "answer": answer, "session_id": session_id})
+                    return
+        raise ValueError("The stream ended before the answer was finished.")
+    except httpx.TimeoutException:
+        yield sse({"type": "error", "detail": TOO_SLOW})
+    except (httpx.HTTPError, ValueError) as err:
+        print(f"[proxy] Langflow error: {err!r}")  # visible in the server log, not to the visitor
+        yield sse({"type": "error", "detail": UNAVAILABLE})
+
+
+@app.post("/chat/stream")
+async def chat_stream(body: ChatRequest, request: Request) -> StreamingResponse:
+    """The answer word by word. Used by the widget."""
+    session_id, payload = prepare(body, request)
+    return StreamingResponse(
+        stream_answer(session_id, payload),
+        media_type="text/event-stream",
+        # X-Accel-Buffering tells nginx to pass each piece on immediately instead of collecting them.
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )

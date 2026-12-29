@@ -11,6 +11,7 @@ A chatbot for WordPress websites. It answers visitors' questions using only the 
 - Knows which vacancies and tenders are open **today**
 - Updates itself from the website every 12 hours, and only processes pages that changed
 - Says so when the answer isn't on the website, and declines off-topic questions
+- Streams its answers word by word, in a chat window that visitors can enlarge
 
 ## How it works
 
