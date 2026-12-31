@@ -135,7 +135,7 @@
 
     /* ---------- messages ---------- */
     .body {
-      flex: 1; overflow-y: auto; padding: 20px 18px 8px;
+      flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 20px 18px 8px;
       background: linear-gradient(var(--mist), var(--mist-2));
       display: flex; flex-direction: column; gap: 14px; scroll-behavior: smooth;
     }
@@ -684,6 +684,14 @@
     this.setAttribute("aria-label", this.title);
   });
   $(".close").addEventListener("click", function () { setOpen(false); });
+  // Scrolling anywhere on the chat must not move the page behind it.
+  ["wheel", "touchmove"].forEach(function (type) {
+    panel.addEventListener(type, function (e) {
+      var zooming = e.ctrlKey || (e.touches && e.touches.length > 1);
+      var chatScrolls = body.contains(e.target) && body.scrollHeight > body.clientHeight;
+      if (!zooming && !chatScrolls) e.preventDefault();
+    }, { passive: false });
+  });
   $(".send").addEventListener("click", function () { send(input.value); });
   input.addEventListener("keydown", function (e) { if (e.key === "Enter") send(input.value); });
   root.addEventListener("keydown", function (e) {

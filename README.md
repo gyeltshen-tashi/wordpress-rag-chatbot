@@ -11,6 +11,7 @@ A chatbot for WordPress websites. It answers visitors' questions using only the 
 - Knows which vacancies and tenders are open **today**
 - Updates itself from the website every 12 hours, and only processes pages that changed
 - Says so when the answer isn't on the website, and declines off-topic questions
+- Deletes old conversations by itself, after 30 days without a new message
 - Streams its answers word by word, in a chat window that visitors can enlarge
 
 ## How it works
@@ -36,10 +37,11 @@ flowchart TD
 | The model got dates, counts and "is it open?" wrong | Python works these out, and the model only writes the sentences |
 | Searching by meaning alone missed names | Hybrid search: keywords (BM25) and embeddings together |
 | Follow-up questions found nothing | The question is rewritten as a complete one before searching |
+| A list cut between two stored pieces came out incomplete | Short pages are given to the model whole |
 | A failed website fetch could empty the database | The sync stops if it would delete more than half the documents |
 | An API key in the browser could be stolen | A small proxy keeps the key and limits messages per visitor |
 
-**Testing:** 27 fixed questions cover facts, people, dates, follow-ups and off-topic messages. The first full run passed 19. After improving the search and the prompt, all 27 passed.
+**Testing:** 28 fixed questions cover facts, people, dates, follow-ups and off-topic messages. The first full run passed 19 of 27. After improving the search and the prompt, 27 of 28 pass, and the last one is partly right.
 
 ## What's in this repo
 
@@ -51,7 +53,7 @@ flowchart TD
 | `supplement/` | Extra facts the website doesn't state clearly |
 | `proxy/` | The FastAPI service between the widget and Langflow |
 | `script.js`, `index.html` | The chat widget, and a page to test it |
-| `tests/run_eval.py` | Asks the 27 test questions and saves the answers |
+| `tests/run_eval.py` | Asks the 28 test questions and saves the answers |
 | `deploy/` | Templates for running it on a Linux server |
 
 ## Values you need to fill in
@@ -129,12 +131,12 @@ For Ubuntu. Do steps 1 to 5 above on the server, with the repo in your home fold
 1. **Langflow settings:** copy `deploy/langflow.env.example` to `~/langflow/.env`, fill it in and run `chmod 600 ~/langflow/.env`.
 2. **Services:** replace `YOUR_USER` in the files below, then copy them to `/etc/systemd/system/`.
    ```bash
-   sudo cp deploy/langflow.service deploy/chatbot-proxy.service deploy/chatbot-sync.service deploy/chatbot-sync.timer /etc/systemd/system/
+   sudo cp deploy/langflow.service deploy/chatbot-proxy.service deploy/chatbot-sync.service deploy/chatbot-sync.timer deploy/chatbot-cleanup.service deploy/chatbot-cleanup.timer /etc/systemd/system/
    sudo systemctl daemon-reload
    sudo systemctl enable --now langflow
    ```
 3. **Flows and proxy:** import the flows as in step 4, fill in `proxy/.env`, then start the proxy with `sudo systemctl enable --now chatbot-proxy`. Langflow only accepts connections from the server itself, so open it from your computer through a tunnel: `ssh -N -L 7860:127.0.0.1:7860 YOUR_USER@YOUR_SERVER`
-4. **Automatic sync:** copy `deploy/sync.conf.example` to `deploy/sync.conf`, fill it in, run `chmod 600 deploy/sync.conf`, then `sudo systemctl enable --now chatbot-sync.timer`.
+4. **Automatic sync:** copy `deploy/sync.conf.example` to `deploy/sync.conf`, fill it in, run `chmod 600 deploy/sync.conf`, then `sudo systemctl enable --now chatbot-sync.timer`. For the daily cleanup of old chats, also run `sudo systemctl enable --now chatbot-cleanup.timer`.
 5. **nginx:** fill in `deploy/nginx-site.conf` and put it in `/etc/nginx/sites-enabled/` in place of the default site. Copy `script.js` to `/var/www/chatbot/`. Check with `sudo nginx -t`, then `sudo systemctl reload nginx`.
 6. **HTTPS and firewall:** add a certificate (for example with Certbot) unless a gateway already handles HTTPS. Allow only SSH and web traffic through the firewall, and **allow SSH first**.
 7. **Add it to your website:** put `https://YOUR_WEBSITE` in `ALLOWED_ORIGINS` in `proxy/.env`, run `sudo systemctl restart chatbot-proxy`, and add this line to your web pages:

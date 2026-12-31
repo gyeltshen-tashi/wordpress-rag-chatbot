@@ -13,7 +13,7 @@ from lfx.schema.message import Message
 
 
 DEFAULT_DB_PATH = "~/langflow/data/ttpl_vectors.sqlite"
-
+SHORT_PAGE = 2200  # characters; longer pages are still sent as pieces
 
 class VectorStoreSearch(Component):
     display_name = "TTPL Website Search"
@@ -240,9 +240,10 @@ class VectorStoreSearch(Component):
             )
             parts += groups["recent"]
         if not parts:
-            parts.append(f"There are no open {name}s right now.")
+            text = f"There are no open {name}s right now."
             if groups["closed"]:
-                parts.append("Most recent:\n" + "\n".join(groups["closed"]))
+                text += " The latest ones, now closed, were:\n" + "\n".join(groups["closed"])
+            parts.append(text)
         return "\n\n".join(parts)
 
     # "Where do I submit a bid?" and "Who holds the position of ...?" are not about which notices are open.
@@ -440,8 +441,15 @@ class VectorStoreSearch(Component):
 
         today = date.today()
         blocks, summaries = [], []
+        whole_pages = set()
         for rank, idx in enumerate(order, start=1):
             text, _, title, url = rows[idx]
+            # Short page: give the model the whole page, so a list that was cut between two pieces is complete.
+            if url in whole_pages:
+                continue
+            if len(full_text[url]) <= SHORT_PAGE:
+                text = full_text[url]
+                whole_pages.add(url) 
             check = self.date_check(full_text.get(url, text), url, today)
             if check:
                 summaries.append(self.notice_entry(check, title, url))

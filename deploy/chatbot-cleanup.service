@@ -1,0 +1,7 @@
+[Unit]
+Description=Delete old chatbot chats
+
+[Service]
+Type=oneshot
+User=YOUR_USER
+ExecStart=/usr/bin/python3 /home/YOUR_USER/wordpress-rag-chatbot/deploy/clean_chats.py

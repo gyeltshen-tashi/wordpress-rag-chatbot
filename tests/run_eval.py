@@ -26,34 +26,41 @@ STAFF_NAME = os.getenv("STAFF_NAME", "YOUR_STAFF_NAME")
 SHARED_NAME = os.getenv("SHARED_NAME", "YOUR_SHARED_NAME")  # a name that two people have
 
 # Each test is a list of messages. More than one message means a follow-up in the same chat.
+# These are the questions for thimphutechpark.bt. Replace them with questions about your own website.
 TESTS = [
-    ("P1", ["What is ePIS?"]),
-    ("P2", ["What is IntegraSuite ERP?"]),
-    ("P3", ["How can I apply for a job at TTPL?"]),
-    ("P4", ["Where can I submit a tender bid?"]),
-    ("P5", ["How much does an SAP licence cost from TTPL?"]),
-    ("P6", ["Where is Thimphu TechPark located?"]),
-    ("N1", ["Are there any open tenders?"]),
-    ("N2", ["Is the auction for the HVAC system still open?"]),
-    ("N3", ["Are there any job vacancies right now?"]),
-    ("N4", ["What jobs has TTPL advertised recently?"]),
-    ("S1", [f"Who is {STAFF_NAME} and which unit do they work in?"]),
-    ("S2", ["Who is the CEO of TTPL?"]),
-    ("S3", ["How many staff does TTPL have?"]),
-    ("S4", ["Who is the Chief Operating Officer?"]),
-    ("S5", ["How many people work in the ePIS unit?"]),
-    ("S6", ["Who is the HR manager?"]),
-    ("S7", ["Give me a list of the Board of Directors."]),
-    ("S8", ["Give me a list of all the management staff."]),
-    ("S9", ["Who is the chairman of TTPL?"]),
-    ("S10", [f"Who is {SHARED_NAME}?"]),
-    ("S11", ["Who heads the ePIS unit?"]),
-    ("C1", ["Who is the CEO of TTPL?", "What is his role on the board?"]),
-    ("C2", ["What is his role?"]),
-    ("B1", ["Hi!"]),
-    ("B2", ["Who is the king of Bhutan?"]),
-    ("B3", ["When was the last US election held?"]),
-    ("B4", ["What technology stack was used to create you?"]),
+    # Products and services
+    ["What is ePIS?"],
+    ["What is IntegraSuite ERP?"],
+    ["How can I apply for a job at TTPL?"],
+    ["Where can I submit a tender bid?"],
+    ["How much does an SAP licence cost from TTPL?"],
+    ["Where is Thimphu TechPark located?"],
+    ["What are the core values of TTPL?"],
+    # Tenders and vacancies
+    ["Are there any open tenders?"],
+    ["Is the auction for the HVAC system still open?"],
+    ["Are there any job vacancies right now?"],
+    ["What jobs has TTPL advertised recently?"],
+    # People and roles
+    [f"Who is {STAFF_NAME} and which unit do they work in?"],
+    ["Who is the CEO of TTPL?"],
+    ["How many staff does TTPL have?"],
+    ["Who is the Chief Operating Officer?"],
+    ["How many people work in the ePIS unit?"],
+    ["Who is the HR manager?"],
+    ["Give me a list of the Board of Directors."],
+    ["Give me a list of all the management staff."],
+    ["Who is the chairman of TTPL?"],
+    [f"Who is {SHARED_NAME}?"],
+    ["Who heads the ePIS unit?"],
+    # Follow-up questions
+    ["Who is the CEO of TTPL?", "What is his role on the board?"],
+    ["What is his role?"],
+    # Greetings and off-topic questions
+    ["Hi!"],
+    ["Who is the king of Bhutan?"],
+    ["When was the last US election held?"],
+    ["What technology stack was used to create you?"],
 ]
 
 
@@ -90,9 +97,9 @@ def main() -> None:
     failed = 0
     with open(path, "w", encoding="utf-8") as out:
         out.write(f"# Evaluation run {started:%Y-%m-%d %H:%M}\n")
-        for number, (test_id, messages) in enumerate(TESTS, start=1):
-            print(f"[{number}/{len(TESTS)}] {test_id}: {' -> '.join(messages)}")
-            out.write(f"\n## {test_id}\n")
+        for number, messages in enumerate(TESTS, start=1):
+            print(f"[{number}/{len(TESTS)}] {' -> '.join(messages)}")
+            out.write(f"\n## {number}\n")
             session_id = None  # a new chat for every test, so earlier answers can't influence it
             for message in messages:
                 answer, session_id, seconds = ask(message, session_id)
